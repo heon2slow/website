@@ -168,11 +168,11 @@ function frame(t){const dt=DT=Math.min(.25,(t-t0)/1e3);t0=t;let mv=false;for(con
  if(Math.abs(ty-yaw)+Math.abs(tp-pit)>1e-3){yaw+=(ty-yaw)*Math.min(1,dt*8);pit+=(tp-pit)*Math.min(1,dt*8);mv=true}
  if(ms.m&&W){const[x,y]=ms.m;ms.m=null;ms.v=ms.on?hit(x,y):null;dirty=true}
  if(cv.clientWidth&&cv.clientHeight&&(mv||dirty||cv.clientWidth!=W||cv.clientHeight!=H)){dirty=false;for(const g of G){const p=place(g);g.v=p.v;g.vi=p.vi;g.vis=p.vis;g.m=mat(g)}fit();cam();draw(false);glow();labels();marks();if(ms.h!=cur.h){ms.h=cur.h;if(ms.p.length>1)mout()}}requestAnimationFrame(frame)}
-function go(n){st.h=n==S.length-1?Math.min(110,HMAX):0;step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
+function go(n){st.h=n>=0&&S[n][2].includes('키캡')&&S[n][4].includes('L')?Math.min(110,HMAX):0; /* 덮개가 달린 뒤 키캡을 끼우는 판만 덮개를 연다 */step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
 function leave(){if(step>=0){step=-1;st.h=0;aim(.6,.3)}zoom=1;pan=[0,0]}
 $('all').oninput=e=>{leave();const v=+e.target.value;st.s=Math.min(1,v);st.B=st.T=st.L=Math.max(0,v-1);cap()};
 $('hg').max=HMAX;$('hg').oninput=e=>{leave();st.h=+e.target.value;cap()};
-$('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=1;st.B=st.T=st.L=0;$('all').value=1;cap()};
+$('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=st.B=st.T=st.L=0;$('all').value=0;cap()};
 const size=g=>g.hi.map((x,i)=>(x-g.lo[i]).toFixed(1)).join(' x ')+' mm (좌우 x 앞뒤 x 높이)';
 function hideui(){const al=sel>=0?G[sel].al:1,TL=G.filter(g=>g.al<1&&!TFB.includes(g.k));document.querySelectorAll('[data-o]').forEach(b=>{b.disabled=sel<0;b.setAttribute('aria-pressed',sel>=0&&+b.dataset.o==Math.round(100-al*100))});$('vO').textContent=sel<0?'부품을 고르세요':Math.round(100-al*100)+'%';$('opx').disabled=!TL.length;
  $('tl').replaceChildren(...TL.map(g=>{const b=document.createElement('button');b.textContent=g.name+' '+Math.round(100-g.al*100)+'%';b.onclick=()=>{sel=G.indexOf(g);cap()};return b}));
