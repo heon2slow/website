@@ -114,7 +114,7 @@ function place(g){ // 이동량과 표시 여부
  if(/^(볼륨(?!나사)|4-3-2_볼륨|1-4_볼륨받침)/.test(g.k))v[1]-=5*Math.min(1,e*6);
  return{v,vi,vis}}
 const mul=(a,b)=>{const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r};
-const HY=63,HZ=51.6,tilt=p=>{const t=cur.h*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[p[0],c*p[1]+s*p[2],-s*p[1]+c*p[2]]};
+const[HY,HZ]=M.hinge||[63,51.6],HMAX=M.open||125,tilt=p=>{const t=cur.h*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[p[0],c*p[1]+s*p[2],-s*p[1]+c*p[2]]};
 const TFB=['화면케이블_몸체구간','화면케이블_커넥터','화면케이블_타이'];
 function mat(g){const i=tilt(g.vi);g.off=[0,1,2].map(k=>g.v[k]+i[k]);const m=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,...g.off,1]);if(g.rx){const t=g.rx*Math.PI/180,c=Math.cos(t),s=Math.sin(t);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;m[13]+=HY-(c*HY-s*HZ);m[14]+=HZ-(s*HY+c*HZ)}
  if(g.b=='L'&&cur.h&&!TFB.includes(g.k)){const t=cur.h*Math.PI/180,c=Math.cos(t),s=Math.sin(t);m[5]=c;m[6]=-s;m[9]=s;m[10]=c;m[13]+=HY-(c*HY+s*HZ);m[14]+=HZ-(-s*HY+c*HZ)}return m} // 케이블의 몸체 쪽 구간은 덮개를 열어도 돌지 않는다
@@ -177,11 +177,11 @@ function frame(t){const dt=DT=Math.min(.25,(t-t0)/1e3);t0=t;let mv=false;for(con
  if(Math.abs(ty-yaw)+Math.abs(tp-pit)>1e-3){yaw+=(ty-yaw)*Math.min(1,dt*8);pit+=(tp-pit)*Math.min(1,dt*8);mv=true}
  if(ms.m&&W){const[x,y]=ms.m;ms.m=null;ms.v=ms.on?hit(x,y):null;dirty=true}
  if(cv.clientWidth&&cv.clientHeight&&(mv||dirty||cv.clientWidth!=W||cv.clientHeight!=H)){dirty=false;for(const g of G){const p=place(g);g.v=p.v;g.vi=p.vi;g.vis=p.vis;g.m=mat(g)}fit();cam();draw(false);glow();labels();marks();if(ms.h!=cur.h){ms.h=cur.h;if(ms.p.length>1)mout()}}requestAnimationFrame(frame)}
-function go(n){st.h=n==S.length-1?110:0;step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
+function go(n){st.h=n==S.length-1?Math.min(110,HMAX):0;step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
 function leave(){if(step>=0){step=-1;st.h=0;aim(.6,.3)}zoom=1;pan=[0,0]}
 $('all').oninput=e=>{leave();const v=+e.target.value;st.s=Math.min(1,v);st.B=st.T=st.L=Math.max(0,v-1);cap()};
 for(const b of'BTL')$('e'+b).oninput=e=>{leave();st[b]=+e.target.value;st.s=1;$('all').value=Math.max(1,1+Math.min(st.B,st.T,st.L));cap()};
-$('hg').oninput=e=>{leave();st.h=+e.target.value;cap()};
+$('hg').max=HMAX;$('hg').oninput=e=>{leave();st.h=+e.target.value;cap()};
 $('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=1;st.B=st.T=st.L=0;$('all').value=1;cap()};
 const size=g=>g.hi.map((x,i)=>(x-g.lo[i]).toFixed(1)).join(' x ')+' mm (좌우 x 앞뒤 x 높이)';
 function hideui(){const al=sel>=0?G[sel].al:1,TL=G.filter(g=>g.al<1&&!TFB.includes(g.k));document.querySelectorAll('[data-o]').forEach(b=>{b.disabled=sel<0;b.setAttribute('aria-pressed',sel>=0&&+b.dataset.o==Math.round(100-al*100))});$('vO').textContent=sel<0?'부품을 고르세요':Math.round(100-al*100)+'%';$('opx').disabled=!TL.length;
