@@ -61,7 +61,7 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <label class="chk"><input type="checkbox" id="lb">이름표 보기</label>
 <p class="hint">마우스: 끌기로 돌리기(위아래로도 끝없이 돌아갑니다), 휠로 확대, 오른쪽이나 가운데 단추로 끌어 옮기기<br>손가락: 한 손가락으로 돌리기, 두 손가락을 벌려 확대, 두 손가락을 함께 끌어 옮기기</p>
 </aside>
-<script src="data/versions.js"></script>
+<script>document.write('<script src="data/versions.js?t='+Date.now()+'"><\/script>')</script><!-- 브라우저에 남은 예전 목록을 쓰지 않게 매번 새로 받는다 -->
 <script>
 // 모든 버전이 함께 쓰는 화면. 모델은 data/버전.js 에서 읽는다. 주소: viewer.html?v=v62 (없으면 최신)
 (async()=>{
