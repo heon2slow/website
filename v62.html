@@ -20,7 +20,8 @@ button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible{ou
 button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.row#op{gap:4px;flex-wrap:nowrap}.row button{flex:1}
 .row#cx button,.row#op button,button[data-v]{padding:4px 2px;white-space:nowrap}#hl button,#tl button{flex:none;font-size:12px;min-height:28px}#mr b{color:var(--ink);font-size:15px}#mr b.big{font-size:19px}canvas.ms{cursor:crosshair}.hint{color:var(--sub);font-size:12px;margin:6px 0 0}.chk{display:flex;gap:8px;align-items:center;min-height:28px}
-@media(max-width:760px){body{flex-direction:column}aside{width:auto;height:44%;border-left:0;border-top:1px solid var(--line)}}
+@media(orientation:landscape) and (max-width:760px){aside{width:min(300px,45%)}}
+@media(max-width:760px) and (orientation:portrait){body{flex-direction:column}aside{width:auto;height:44%;border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
 <div id="view"><canvas id="c"></canvas><svg id="s"></svg><div id="tags"></div><div id="cap"><b id="ct">불러오는 중</b><div id="cd"></div></div></div>
 <aside><h1>직접 펼쳐보기 <small style="font-weight:400;color:var(--sub)">케이스 v62</small></h1>
