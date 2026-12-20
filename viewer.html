@@ -33,9 +33,6 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <div class="row" id="cx"><button data-c="-1" aria-pressed="true">끔</button></div><div class="row" id="cx2"><button data-c="1" aria-pressed="false">전후</button><button data-c="0" aria-pressed="false">좌우</button><button data-c="2" aria-pressed="false">상하</button></div>
 <label for="cp">자르는 위치<span id="vC">꺼짐</span></label><input type="range" id="cp" min="0" max="100" step="0.1" value="0" disabled>
 <div class="row"><button id="cf" disabled>반대쪽 보기</button></div>
-<h2>조립 순서대로 보기</h2>
-<div class="row"><button id="prev">이전</button><button id="next" class="main">처음부터</button></div>
-<div class="row"><button id="again" disabled>다시 움직이기</button><button id="stop" disabled>끝내기</button></div>
 <h2>고른 부품 숨기기와 투명도</h2>
 <p class="hint" id="sn"></p>
 <div class="row"><button id="hide" disabled>숨기기</button><button id="only" disabled>이것만 보기</button></div>
@@ -51,6 +48,9 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <div class="row"><button data-v="0.6,0.3">기본</button><button data-v="0,0">앞</button><button data-v="3.1416,0">뒤</button></div>
 <div class="row"><button data-v="-1.5708,0">왼쪽</button><button data-v="1.5708,0">오른쪽</button><button data-v="0,1.55">위</button><button data-v="0,-1.55">아래</button></div>
 <label class="chk"><input type="checkbox" id="lb">이름표 보기</label>
+<h2>조립 순서대로 보기</h2>
+<div class="row"><button id="prev">이전</button><button id="next" class="main">처음부터</button></div>
+<div class="row"><button id="again" disabled>다시 움직이기</button><button id="stop" disabled>끝내기</button></div>
 </aside>
 <script>document.write('<script src="data/versions.js?t='+Date.now()+'"><\/script>')</script><!-- 브라우저에 남은 예전 목록을 쓰지 않게 매번 새로 받는다 -->
 <script>
