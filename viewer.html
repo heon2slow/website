@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Numpad21 3D 뷰어</title>
+<style>
+:root{color-scheme:light;--ink:#1d2329;--sub:#59636e;--line:#cfd5db;--bg:#eef1f4;--panel:#fff;--acc:#0b6bcb}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:14px/1.45 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;overflow:hidden}
+#view{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden}
+canvas,svg{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:none;cursor:grab}svg{pointer-events:none}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;padding:1px 7px;background:#fff;border:1px solid var(--line);border-radius:3px;pointer-events:none}
+.tag.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#cap{position:absolute;left:16px;top:14px;right:16px;pointer-events:none}#cap b{font-size:18px}#cap div{color:var(--sub);max-width:34em}
+aside{width:300px;flex:none;background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow:auto}
+h1{font-size:16px;margin:0 0 12px}h2{font-size:13px;margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+label{display:block;margin:8px 0 0}label span{float:right;color:var(--sub);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:4px 0;accent-color:var(--acc);height:22px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+button{font:inherit;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.row#op{gap:4px;flex-wrap:nowrap}.row button{flex:1}
+.row#cx button,.row#op button,button[data-v]{padding:4px 2px;white-space:nowrap}#hl button,#tl button{flex:none;font-size:12px;min-height:28px}#mr b{color:var(--ink);font-size:15px}#mr b.big{font-size:19px}canvas.ms{cursor:crosshair}.hint{color:var(--sub);font-size:12px;margin:6px 0 0}.chk{display:flex;gap:8px;align-items:center;min-height:28px}
+@media(orientation:landscape) and (max-width:760px){aside{width:min(300px,45%)}}
+@media(max-width:760px) and (orientation:portrait){body{flex-direction:column}aside{width:auto;height:44%;border-left:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<div id="view"><canvas id="c"></canvas><svg id="s"></svg><div id="tags"></div><div id="cap"><b id="ct">불러오는 중</b><div id="cd"></div></div></div>
+<aside><h1>직접 펼쳐보기 <small style="font-weight:400;color:var(--sub)" id="vn"></small></h1>
+<h2>덮개 여닫기</h2>
+<label for="hg">여는 각도<span id="vH"></span></label><input type="range" id="hg" min="0" max="125" step="1" value="0">
+<div class="ticks"><span>닫힘</span><span>다 열림</span></div>
+<h2>전체 펼치기</h2>
+<input type="range" id="all" aria-label="전체 펼치기" min="0" max="2" step="0.01" value="0">
+<div class="ticks"><span>조립</span><span>큰 묶음</span><span>묶음 속까지</span></div>
+<div class="row"><button id="reset">모두 처음 상태로</button></div>
+<h2>묶음 하나만 펼치기</h2>
+<label for="eL">덮개<span id="vL"></span></label><input type="range" id="eL" min="0" max="1" step="0.01" value="0">
+<label for="eT">키패드 윗판<span id="vT"></span></label><input type="range" id="eT" min="0" max="1" step="0.01" value="0">
+<label for="eB">바닥<span id="vB"></span></label><input type="range" id="eB" min="0" max="1" step="0.01" value="0">
+<h2>절단면</h2>
+<div class="row" id="cx"><button data-c="-1" aria-pressed="true">끔</button></div><div class="row" id="cx2"><button data-c="1" aria-pressed="false">전후</button><button data-c="0" aria-pressed="false">좌우</button><button data-c="2" aria-pressed="false">상하</button></div>
+<label for="cp">자르는 위치<span id="vC">꺼짐</span></label><input type="range" id="cp" min="0" max="100" step="0.1" value="0" disabled>
+<div class="row"><button id="cf" disabled>반대쪽 보기</button></div>
+<p class="hint">방향을 고르고 슬라이더를 0에서 100까지 밀면 한쪽 끝에서 반대쪽 끝까지 잘라 봅니다. 펼친 상태에서도 부품마다 조립했을 때와 같은 자리를 자릅니다. 반대쪽 보기를 누르면 자르는 자리는 그대로 두고 반대쪽 끝에서부터 셉니다(20% → 80%).</p>
+<h2>조립 순서대로 보기</h2>
+<div class="row"><button id="prev">이전</button><button id="next" class="main">처음부터</button></div>
+<div class="row"><button id="again" disabled>다시 움직이기</button><button id="stop" disabled>끝내기</button></div>
+<h2>고른 부품 숨기기와 투명도</h2>
+<p class="hint" id="sn">부품을 눌러 고르세요.</p>
+<div class="row"><button id="hide" disabled>숨기기</button><button id="only" disabled>이것만 보기</button></div>
+<div class="row"><button id="hideg" disabled>묶음째 숨기기</button><button id="show" disabled>모두 보이기</button></div>
+<div class="row" id="hl"></div>
+<label id="opl">투명도<span id="vO"></span></label><div class="row" id="op" role="group" aria-labelledby="opl"><button data-o="0" aria-pressed="false" disabled>0%</button><button data-o="20" aria-pressed="false" disabled>20%</button><button data-o="40" aria-pressed="false" disabled>40%</button><button data-o="60" aria-pressed="false" disabled>60%</button><button data-o="80" aria-pressed="false" disabled>80%</button><button data-o="100" aria-pressed="false" disabled>100%</button></div>
+<div class="row"><button id="opx" disabled>투명도 모두 되돌리기</button></div>
+<div class="row" id="tl"></div>
+<h2>치수 재기</h2>
+<div class="row"><button id="ms" aria-pressed="false">치수 재기</button><button id="mc" disabled>지우기</button></div>
+<div id="mr" class="hint">켜고 점, 선, 면 가운데 두 곳을 누르면 그 사이의 최단 거리가 나옵니다. 둥근 면이나 구멍 테두리는 지름도 나옵니다.</div>
+<h2>보는 방향</h2>
+<div class="row"><button data-v="0.6,0.3">기본</button><button data-v="0,0">앞</button><button data-v="3.1416,0">뒤</button></div>
+<div class="row"><button data-v="-1.5708,0">왼쪽</button><button data-v="1.5708,0">오른쪽</button><button data-v="0,1.55">위</button><button data-v="0,-1.55">아래</button></div>
+<label class="chk"><input type="checkbox" id="lb">이름표 보기</label>
+<p class="hint">마우스: 끌기로 돌리기(위아래로도 끝없이 돌아갑니다), 휠로 확대, 오른쪽이나 가운데 단추로 끌어 옮기기<br>손가락: 한 손가락으로 돌리기, 두 손가락을 벌려 확대, 두 손가락을 함께 끌어 옮기기</p>
+</aside>
+<script src="data/versions.js"></script>
+<script>
+// 모든 버전이 함께 쓰는 화면. 모델은 data/버전.js 에서 읽는다. 주소: viewer.html?v=v62 (없으면 최신)
+(async()=>{
+const VN=(VERSIONS.find(x=>x[0]==new URLSearchParams(location.search).get('v'))||VERSIONS[0])[0];document.title='Numpad21 '+VN+' 3D 뷰어';document.getElementById('vn').textContent='케이스 '+VN;
+await new Promise((ok,no)=>{const s=document.createElement('script');s.src='data/'+VN+'.js';s.onload=ok;s.onerror=()=>no('data/'+VN+'.js 파일이 없습니다');document.head.append(s)});
+const $=i=>document.getElementById(i),M=NPDATA.meta,G=M.g,cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,stencil:true});
+if(!gl){$('ct').textContent='이 브라우저에서는 3D를 표시할 수 없습니다';$('cd').textContent='크롬이나 엣지로 열어 주세요.';return}
+const bin=Uint8Array.from(atob(NPDATA.bin),c=>c.charCodeAt(0));
+const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
+const pg=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);return p};
+const pr=pg(`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in float c;layout(location=2)in vec3 n;uniform mat4 V;uniform mat4 M;uniform vec3 lo,sz;uniform float bias;uniform highp sampler2D pal;uniform vec4 clip;uniform vec3 off;uniform vec2 scr,nud;uniform float grow;out vec3 N;out vec3 K;out float D;
+void main(){vec4 w=M*vec4(lo+p*sz,1.);D=dot(clip.xyz,w.xyz-off)-clip.w;gl_Position=V*w;gl_Position.z-=bias*gl_Position.w;N=mat3(M)*n;if(grow>0.){vec2 q=(mat3(V)*N).xy*scr;float l=length(q);if(l>1e-6)gl_Position.xy+=q/l*grow*2./scr*gl_Position.w;}gl_Position.xy+=nud*2./scr*gl_Position.w;K=texelFetch(pal,ivec2(int(c+.5),0),0).rgb;}`,`#version 300 es
+precision highp float;in vec3 N;in vec3 K;in float D;uniform vec4 flat_;uniform float hi,al;uniform vec3 eye;out vec4 o;
+void main(){if(D>0.)discard;if(flat_.a>0.){o=vec4(flat_.rgb,al);return;}vec3 n=normalize(N);float k=.42+.38*max(dot(n,normalize(vec3(-.4,-.6,.8))),0.)+.28*max(dot(n,eye),0.);
+vec3 c=pow(K,vec3(1./2.2))*.9+.07;c*=k;o=vec4(mix(c,vec3(.1,.5,.95),hi*.45),al);}`);
+const pc=pg(`#version 300 es
+uniform mat4 V;uniform vec3 a,u,v;void main(){gl_Position=V*vec4(a+u*float(gl_VertexID&1)+v*float(gl_VertexID>>1),1.);}`,`#version 300 es
+precision highp float;uniform vec3 col;uniform float hi,rt,al;out vec4 o;void main(){vec3 c=pow(col,vec3(1./2.2))*.78+.16;float t=fract((gl_FragCoord.x+gl_FragCoord.y)/(9.*rt));c*=t<.16?.72:1.;o=vec4(mix(c,vec3(.1,.5,.95),hi*.45),al);}`),Q={};for(const k of['V','a','u','v','col','hi','rt','al'])Q[k]=gl.getUniformLocation(pc,k);const none=gl.createVertexArray();
+const U={};for(const k of['scr','nud','grow','clip','off','V','M','lo','sz','bias','pal','flat_','hi','al','eye'])U[k]=gl.getUniformLocation(pr,k);
+const vb=gl.createBuffer();const mkvao=ix=>{const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,12,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.UNSIGNED_SHORT,false,12,6);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.BYTE,true,12,8);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);return a};
+gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(buf,0,M.nv*12),gl.STATIC_DRAW);
+const va=mkvao(new Uint32Array(buf,M.nv*12,M.ni)),ea=mkvao(new Uint32Array(buf,M.nv*12+M.ni*4,M.ne));
+const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB32F,M.pal.length,1,0,gl.RGB,gl.FLOAT,new Float32Array(M.pal.flat()));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+const fb=gl.createFramebuffer(),ft=gl.createTexture(),fd=gl.createRenderbuffer();
+
+const nm=k=>({'1-4_볼륨받침_손잡이':'볼륨 받침·손잡이','2_베이스부_키패드보드':'키패드 보드','키패드케이블_PH10핀':'키패드 케이블','화면케이블_덮개구간':'화면 케이블','화면케이블_몸체구간':'화면 케이블','화면_MSP4021':'화면','배터리뚜껑':'배터리 뚜껑','4-4-4_배터리배선':'배터리 배선','4-7-1_스피커전선':'스피커 전선','4-7-2_볼륨전선':'볼륨 전선','4-7-3_전원스위치전선':'전원 스위치 전선','4-7-4_잔량표시전선':'잔량 표시 전선','3-1_키스위치':'키 스위치','3-2_키패드보드나사':'키패드 보드 나사','4-2-1_보드나사':'콘트롤 보드 나사','4-2-3_안테나너트':'안테나 단자 너트','1-2_바닥통':'바닥 통','1-3_배터리받침':'배터리 받침','1-7_인서트너트_윗판':'윗판 인서트 너트','1-8_인서트너트_바닥통':'바닥 통 인서트 너트','5-3_인서트너트_덮개':'덮개 인서트 너트','1-5_스피커누름판':'스피커 누름판','1-6_힌지덮개':'힌지 덮개','4-3-1_잔량표시':'배터리 잔량 표시','4-3-4_전원스위치':'전원 스위치','4-2-2_모듈':'모듈 5개','4-3-2_볼륨':'볼륨','4-3-3_스피커':'스피커','4-4-2_접점':'배터리 접점','4-4-3_배터리받침나사':'배터리 받침 나사','4-5-1_힌지부시':'힌지 부시','4-5-2_앞자석':'앞 자석','4-5-3_고무발':'고무발','4-5-4_케이스나사':'케이스 나사','5-1_덮개앞판':'덮개 앞판','5-2_덮개뒤판':'덮개 뒤판','6-1_명판_장식':'명판·장식','6-2_덮개자석':'덮개 자석','6-3_힌지볼트_고무와셔':'힌지 볼트·고무 와셔','6-5_힌지핀':'힌지 핀','6-4_덮개나사':'덮개 나사'}[k]||(/^4-1_콘트롤보드/.test(k)?'콘트롤 보드':0)||k.replace(/^[\d-]+_/,'').replace(/_/g,' '));
+const ix={};G.forEach((g,i)=>{ix[g.k]=i;g.name=g.nm||nm(g.k);g.first=M.g.find(x=>x.pa==g.pa)==g;g.hid=false;g.al=1;g.wire=/케이블_PH|케이블_(덮개|몸체)|전선|배선/.test(g.k);g.main=['1-1_윗판','1-2_바닥통','5-1_덮개앞판'].includes(g.k);g.outer=g.o.some(x=>x);const d=g.n.some(x=>x)?g.n:g.outer?g.o:[0,0,1];const l=Math.hypot(...d);g.ax=g.k=='1-2_바닥통'?[0,0,-1]:d.map(x=>x/l);});
+const BN={B:'바닥 묶음',T:'키패드 윗판 묶음',L:'덮개 묶음'};
+const WIRES=['4-7-1_스피커전선','4-7-2_볼륨전선','4-7-3_전원스위치전선','4-7-4_잔량표시전선'];
+// 조립 순서: [제목, 설명, 들어가는 묶음, 보는 높이각, 화면에 남는 큰 묶음]
+const S=M.steps.map(x=>[x.t,x.d,Object.keys(x.p),x.tp,x.vis,x.ty,x.fx,x]);
+const st={s:0,B:0,T:0,L:0,h:0},cur={...st};let step=-1,tw=1,sel=-1,yaw=.6,pit=.3,ty=.6,tp=.3,zoom=1,pan=[0,0],ctr=null,dist=1,dirty=true,t0=0,snap=true;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ease=t=>t*t*(3-2*t);
+const when=k=>S.findIndex(s=>s[2].includes(k));const iLid=S.findIndex(s=>s[6]=='lid'),iTop=S.findIndex(s=>s[6]=='top');
+const walk=(P,p)=>{if(!P||!p)return[0,0,0,0];const A=[[0,0,0,0],...P.map(q=>[...q,0].slice(0,4))],L=A.slice(1).map((q,i)=>Math.hypot(q[0]-A[i][0],q[1]-A[i][1],q[2]-A[i][2])+Math.abs(q[3]-A[i][3])*.4);let t=p*L.reduce((x,y)=>x+y,0);for(let i=0;i<L.length;i++){if(t<=L[i]&&L[i])return A[i].map((x,j)=>x+(A[i+1][j]-x)*t/L[i]);t-=L[i]}return A[A.length-1]}; // 제자리에서 바깥으로 이어지는 길
+function place(g){ // 이동량과 표시 여부
+ let a=cur.s,b=cur.s,e=cur[g.b],o=cur.s,vis=!g.hid,eB=cur.B,eT=cur.T;
+ if(step>=0){const w=when(g.k),p=ease(tw),set=S[step][4];eB=eT=0;vis=w<=step&&set.includes(g.b)&&!g.hid;
+  b=step<iLid?1:step==iLid?1-p:0;a=step<iTop?1:step==iTop?1-p:0;if(!set.includes('B')&&g.b!='B')a=0;
+  e=o=w==step?1-p:0;if(g.main&&w==step)e=0;
+  const X=S[step][7],mv=X.mv&&X.mv.includes(g.k);if(X.only)vis=vis&&X.only.includes(g.k);
+  const q=walk(mv?X.mp:w==step?X.p[g.k]:null,1-p),cab=g.k=='키패드케이블_PH10핀'||WIRES.includes(g.k);g.rx=q[3];
+  let v=q.slice(0,3),vi=[0,0,0];if(g.b=='L'){vi=v;v=[0,0,0]}
+  v[2]+=cab?48*a:(g.b!='B'?100*a:0)+(g.b=='L'?105*b:0);return{v,vi,vis}}
+ g.rx=0;
+ const gn=g.n;let v=[0,1,2].map(i=>g.o[i]*o+gn[i]*e),vi=[0,0,0];if(g.b=='L'){vi=v;v=[0,0,0]} // vi: 덮개와 함께 기울어지는 이동
+ if(g.b!='B')v[2]+=100*a+(step>=0?0:167*eB+113*eT);if(g.b=='L')v[2]+=105*b+(step>=0?0:(208-113)*eT);
+ if(/^(볼륨(?!나사)|4-3-2_볼륨|1-4_볼륨받침)/.test(g.k))v[1]-=5*Math.min(1,e*6);
+ return{v,vi,vis}}
+const mul=(a,b)=>{const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r};
+const HY=63,HZ=51.6,tilt=p=>{const t=cur.h*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[p[0],c*p[1]+s*p[2],-s*p[1]+c*p[2]]};
+const TFB=['화면케이블_몸체구간','화면케이블_커넥터','화면케이블_타이'];
+function mat(g){const i=tilt(g.vi);g.off=[0,1,2].map(k=>g.v[k]+i[k]);const m=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,...g.off,1]);if(g.rx){const t=g.rx*Math.PI/180,c=Math.cos(t),s=Math.sin(t);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;m[13]+=HY-(c*HY-s*HZ);m[14]+=HZ-(s*HY+c*HZ)}
+ if(g.b=='L'&&cur.h&&!TFB.includes(g.k)){const t=cur.h*Math.PI/180,c=Math.cos(t),s=Math.sin(t);m[5]=c;m[6]=-s;m[9]=s;m[10]=c;m[13]+=HY-(c*HY+s*HZ);m[14]+=HZ-(-s*HY+c*HZ)}return m} // 케이블의 몸체 쪽 구간은 덮개를 열어도 돌지 않는다
+// 절단면: ax 축, p 위치(조립 좌표), f 남기는 쪽
+const cut={ax:-1,p:0,f:1,t:[0,0,0],r:[0,1]},CS=[1,-1,1]; // t: 방향별 슬라이더 값(%), r: 지금 모습의 양 끝, CS: 처음에 남기는 쪽
+const ends=A=>{let a=1e9,z=-1e9;for(const g of G)if(!g.k.endsWith('_안테나')){if(!g.m){const p=place(g);g.v=p.v;g.vi=p.vi;g.vis=p.vis;g.m=mat(g)}for(let q=0;q<8;q++){const p=[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],q&4?g.hi[2]:g.lo[2]],w=g.m[A]*p[0]+g.m[4+A]*p[1]+g.m[8+A]*p[2]+g.m[12+A]-g.off[A];a=Math.min(a,w);z=Math.max(z,w)}}return[a-.05,z+.05]};
+const side=()=>CS[cut.ax]*cut.f; // 남기는 쪽. 슬라이더 0%는 그 반대쪽 끝
+const t2p=()=>{const[a,z]=cut.r,k=cut.t[cut.ax]/100;cut.p=side()<0?a+(z-a)*k:z-(z-a)*k};
+const fit=()=>{if(cut.ax<0)return;const[a,z]=ends(cut.ax);if(Math.abs(a-cut.r[0])+Math.abs(z-cut.r[1])<.01)return;cut.r=[a,z];cut.p=Math.min(z,Math.max(a,cut.p));cut.t[cut.ax]=100*(side()<0?cut.p-a:z-cut.p)/(z-a);cutui()}; // 덮개를 여닫아도 자르던 자리를 지킨다
+const cv3=()=>{const n=[0,0,0];if(cut.ax<0)return[0,0,0,1];const s=side();n[cut.ax]=s;return[...n,s*cut.p]};
+const gone=g=>{if(cut.ax<0)return false;const c=cv3(),m=g.m;for(let q=0;q<8;q++){const p=[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],q&4?g.hi[2]:g.lo[2]];let d=-c[3];for(let i=0;i<3;i++)d+=c[i]*(m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]-g.off[i]);if(d<0)return false}return true}; // 잘려서 안 보이는 부품
+function caps(L){if(cut.ax<0||!L.length)return;const A=cut.ax,B=(A+1)%3,C=(A+2)%3;gl.clear(gl.STENCIL_BUFFER_BIT);gl.enable(gl.STENCIL_TEST);
+ L.forEach(g=>{const m=g.m,o=g.off,hl=lit(G.indexOf(g))?1:0;for(const b of g.s){const a=[1e9,1e9,1e9],z=[-1e9,-1e9,-1e9];for(let q=0;q<8;q++){const p=[b[q&1?6:3],b[q&2?7:4],b[q&4?8:5]];for(let i=0;i<3;i++){const w=m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i];a[i]=Math.min(a[i],w);z[i]=Math.max(z[i],w)}}
+  const y=cut.p+o[A];if(a[A]>=y||z[A]<=y)continue;
+  gl.useProgram(pr);gl.bindVertexArray(va);gl.uniformMatrix4fv(U.M,false,m);gl.uniform3fv(U.off,o);gl.colorMask(false,false,false,false);gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.stencilFunc(gl.ALWAYS,0,255);gl.stencilOpSeparate(gl.FRONT,gl.KEEP,gl.KEEP,gl.DECR_WRAP);gl.stencilOpSeparate(gl.BACK,gl.KEEP,gl.KEEP,gl.INCR_WRAP);gl.drawElements(gl.TRIANGLES,b[1],gl.UNSIGNED_INT,b[0]*4);
+  const O=[0,0,0],u=[0,0,0],v=[0,0,0];O[A]=y;O[B]=a[B]-.5;O[C]=a[C]-.5;u[B]=z[B]-a[B]+1;v[C]=z[C]-a[C]+1;
+  gl.useProgram(pc);gl.bindVertexArray(none);gl.uniformMatrix4fv(Q.V,false,V);gl.uniform3fv(Q.a,O);gl.uniform3fv(Q.u,u);gl.uniform3fv(Q.v,v);gl.uniform3fv(Q.col,M.pal[b[2]]);gl.uniform1f(Q.hi,hl);gl.uniform1f(Q.al,g.al);gl.uniform1f(Q.rt,devicePixelRatio||1);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.stencilFunc(gl.NOTEQUAL,0,255);gl.stencilOp(gl.ZERO,gl.ZERO,gl.ZERO);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}});
+ gl.disable(gl.STENCIL_TEST);gl.useProgram(pr)}
+let DT=0,V,E3,R,Up,W,H;
+function cam(){const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;const w=Math.round(W*r),h=Math.round(H*r);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.bindTexture(gl.TEXTURE_2D,ft);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,fd);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,ft,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,fd);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tx)}
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);E3=[sy*cp,-cy*cp,sp];R=[cy,sy,0];Up=[-sy*sp,cy*sp,cp];
+ let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9],any=false;
+ for(const g of G){if(!g.vis)continue;any=true;const m=g.m;for(let q=0;q<8;q++){const p=[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],q&4?g.hi[2]:g.lo[2]];const w=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);[R,Up,E3].forEach((x,i)=>{const d=x[0]*w[0]+x[1]*w[1]+x[2]*w[2];a[i]=Math.min(a[i],d);b[i]=Math.max(b[i],d)})}}
+ if(!any){a=[-50,-50,-50];b=[50,50,50]}
+ const lw=$('lb').checked&&W>500?300:60,want=Math.max((b[1]-a[1])/(H-110),(b[0]-a[0])/(W-lw))/1; // 화면 1픽셀의 mm (직교 투영)
+ const c=[0,1,2].map(i=>(a[i]+b[i])/2),D=b[2]-a[2]+400;
+ if(!ctr||snap){ctr=c;dist=want;snap=false}else{const k=drag?0:1-Math.exp(-DT*9);ctr=ctr.map((x,i)=>x+(c[i]-x)*(i==2?1:k));dist+=(want-dist)*k;if(Math.abs(want-dist)/want>.002||Math.hypot(ctr[0]-c[0],ctr[1]-c[1])>.2)dirty=true}
+ const px=dist/zoom,sx=2/(W*px),syy=2/(H*px),ox=ctr[0]-pan[0]*px,oy=ctr[1]+(pan[1]+18)*px;
+ V=new Float32Array([R[0]*sx,Up[0]*syy,-E3[0]*2/D,0,R[1]*sx,Up[1]*syy,-E3[1]*2/D,0,R[2]*sx,Up[2]*syy,-E3[2]*2/D,0,-ox*sx,-oy*syy,c[2]*2/D,1]);V.px=px}
+function draw(ids,thru){gl.bindFramebuffer(gl.FRAMEBUFFER,ids?fb:null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...(ids?[0,0,0,0]:[.933,.945,.957,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.uniform2f(U.scr,cv.width,cv.height);gl.uniform2f(U.nud,0,0);gl.uniform1f(U.grow,0);gl.uniformMatrix4fv(U.V,false,V);gl.uniform3fv(U.lo,M.lo);gl.uniform3fv(U.sz,M.hi.map((x,i)=>x-M.lo[i]));gl.uniform3fv(U.eye,E3);gl.uniform1i(U.pal,0);gl.uniform4fv(U.clip,cv3());gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx);
+ const rt=devicePixelRatio||1,nu=rt>=1.8&&V.px<.6?[[0,0],[1,0],[0,1]]:[[0,0]]; // 휴대폰처럼 촘촘한 화면에서는 선이 너무 가늘어 겹쳐 그린다
+ const put=g=>{gl.uniformMatrix4fv(U.M,false,g.m);gl.uniform3fv(U.off,g.off)},tri=g=>gl.drawElements(gl.TRIANGLES,g.i[1],gl.UNSIGNED_INT,g.i[0]*4);
+ const body=L=>{gl.bindVertexArray(va);gl.uniform1f(U.bias,0);for(const g of L){const i=G.indexOf(g);put(g);gl.uniform4f(U.flat_,(i+1)/255,0,0,ids?1:0);gl.uniform1f(U.hi,lit(i)?1:0);gl.uniform1f(U.al,ids?1:g.al);tri(g)}};
+ const hull=L=>{gl.bindVertexArray(va);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(U.flat_,.17,.2,.24,1);gl.uniform1f(U.bias,-.00005);
+  for(const g of L){put(g);gl.uniform1f(U.al,ink(g));for(const b of g.s){const t=g.wire?1.1:Math.min(b[6]-b[3],b[7]-b[4],b[8]-b[5]);gl.uniform1f(U.grow,rt*clamp(t/V.px*.3,.12,1.1));gl.drawElements(gl.TRIANGLES,b[1],gl.UNSIGNED_INT,b[0]*4)}}gl.disable(gl.CULL_FACE);gl.uniform1f(U.grow,0);gl.uniform1f(U.bias,0)};
+ const line=L=>{gl.bindVertexArray(ea);gl.uniform1f(U.bias,.0004);gl.uniform4f(U.flat_,.17,.2,.24,1);for(const g of L){if(!g.e[1])continue;put(g);gl.uniform1f(U.al,ink(g));for(const q of nu){gl.uniform2f(U.nud,...q);gl.drawElements(gl.LINES,g.e[1],gl.UNSIGNED_INT,g.e[0]*4)}}gl.uniform2f(U.nud,0,0);gl.uniform1f(U.bias,0)};
+ const on=G.filter(g=>g.vis),A=on.filter(g=>g.al==1);if(ids){body(thru?on:A);return}
+ body(A);hull(A);caps(A);line(A);
+ // 투명한 부품: 불투명한 것을 다 그린 뒤 먼 것부터. 깊이를 먼저 써서 한 부품 안의 앞면만 비치게 한다
+ const T=on.filter(g=>g.al<1);if(!T.length)return;const nr=g=>{let z=-1e9;for(let q=0;q<8;q++){const w=toW(g.m,[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],q&4?g.hi[2]:g.lo[2]]);z=Math.max(z,dot(w,E3))}return z};
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.LEQUAL);
+ for(const[g]of T.map(g=>[g,nr(g)]).sort((a,b)=>a[1]-b[1])){const L=[g];gl.colorMask(false,false,false,false);body(L);gl.colorMask(true,true,true,true);if(g.al>0)body(L);hull(L);if(g.al>0)caps(L);line(L)}
+ gl.disable(gl.BLEND);gl.depthFunc(gl.LESS)}
+const ink=g=>g.al==1?1:.3+.6*g.al; // 투명한 부품의 윤곽선 진하기
+const mates=i=>{const g=G[i];return g.k.startsWith('화면케이블')?G.map((x,j)=>j).filter(j=>G[j].k.startsWith('화면케이블')):[i]};
+const lit=i=>sel>=0?mates(sel).includes(i):step>=0&&(S[step][2].includes(G[i].k)||(S[step][7].mv||[]).includes(G[i].k))&&tw<1;
+function scr(g){const p=[0,1,2].map(i=>(g.lo[i]+g.hi[i])/2),m=g.m,w=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);return[(V[0]*w[0]+V[4]*w[1]+V[8]*w[2]+V[12]+1)*W/2,(1-(V[1]*w[0]+V[5]*w[1]+V[9]*w[2]+V[13]))*H/2]}
+const tg=$('tags'),sv=$('s');
+function labels(){let L=[];if($('lb').checked){if(step>=0){for(const k of[...S[step][2],...(S[step][7].mv||[]).slice(0,1)]){const g=G[ix[k]];if(g.vis&&!gone(g)&&k!='화면케이블_몸체구간')L.push([g.name,scr(g),lit(ix[k])])}}
+ else if(cur.s>.25){for(const b of'LTB'){const ga=G.filter(g=>g.b==b&&g.vis);const open=cur[b]>.25;const inn=ga.filter(g=>!g.outer);if(!open&&inn.length){const mg=inn.find(g=>g.main)||inn[0];L.push([BN[b],scr(mg),sel>=0&&lit(G.indexOf(mg))])}for(const g of ga)if(!TFB.includes(g.k)&&!gone(g))if(g.outer||open){if(g.nm&&!g.outer&&!/부시/.test(g.name)&&!g.first)continue;L.push([g.nm&&g.outer==0&&!/부시/.test(g.name)?nm(g.pa):g.name,scr(g),lit(G.indexOf(g))])}}}}
+ const few=Math.floor((H-100)/17)*2;if(step<0&&L.length>few)L=L.filter(l=>l[2]||!/나사|너트|전선|장식|자석|고무발/.test(l[0])||/힌지/.test(l[0])); // 좁은 화면에서는 작은 부품 이름표를 뺀다
+ const sd=[[],[]];L.sort((a,b)=>a[1][1]-b[1][1]);L.forEach((l,i)=>{const r=L.length<9?1:i%2;sd[r].push(l)});
+ const top=64;let h='',p='';sd.forEach((A,r)=>{const n=A.length;let y=[];const gap=Math.min(24,(H-top-30)/Math.max(n,1));A.forEach((l,i)=>y[i]=Math.max(l[1][1],i?y[i-1]+gap:top));for(let i=n-1;i>=0;i--)y[i]=Math.min(y[i],i<n-1?y[i+1]-gap:H-24);
+ A.forEach((l,i)=>{const x=r?W-12:12;h+=`<div class="tag${l[2]?' on':''}" style="transform:translate(${x}px,${y[i]}px) translate(${r?'-100%':'0'},-50%)">${l[0]}</div>`;const wd=l[0].length*12+18,x1=r?x-wd:x+wd;p+=`<path d="M${x1} ${y[i]}L${l[1][0]} ${l[1][1]}" stroke="#59636e" stroke-width="1" opacity=".65" fill="none"/><circle cx="${l[1][0]}" cy="${l[1][1]}" r="2.5" fill="#1d2329"/>`})});tg.innerHTML=h;sv.innerHTML=p}
+function cap(){let t,d;if(step>=0){t=`${step+1}/${S.length}  ${S[step][0]}`;d=S[step][1]}else if(sel>=0){const g=G[sel];t=g.name;d=BN[g.b]+'에 들어 있습니다. 전체 크기 '+size(g)}else{t=st.s<.05?'조립된 모습':(st.B||st.T||st.L)?'묶음 속까지 펼침':'큰 묶음으로 펼침';d=''}$('ct').textContent=t;$('cd').textContent=d;
+ for(const b of'BTL'){$('e'+b).value=st[b];$('v'+b).textContent=Math.round(st[b]*100)+'%'}$('vH').textContent=st.h+'°';$('hg').value=st.h;hideui();$('prev').disabled=step<=0;$('again').disabled=$('stop').disabled=step<0;$('next').textContent=step<0?'처음부터':'다음';$('next').disabled=step==S.length-1;dirty=true}
+let drag=null;
+const aim=(y,p)=>{const T=2*Math.PI;yaw-=Math.round((yaw-y)/T)*T;pit-=Math.round((pit-p)/T)*T;ty=y;tp=p}; // 여러 바퀴 돌린 뒤에도 가까운 쪽으로 돌아온다
+function frame(t){const dt=DT=Math.min(.25,(t-t0)/1e3);t0=t;let mv=false;for(const k in st){const d=st[k]-cur[k];if(Math.abs(d)>1e-4){cur[k]+=d*Math.min(1,dt*8);if(Math.abs(d)<(k=='h'?.05:.001))cur[k]=st[k];mv=true}}if(step>=0&&tw<1){tw=Math.min(1,tw+Math.min(dt,.05)/1.5);mv=true}
+ if(Math.abs(ty-yaw)+Math.abs(tp-pit)>1e-3){yaw+=(ty-yaw)*Math.min(1,dt*8);pit+=(tp-pit)*Math.min(1,dt*8);mv=true}
+ if(ms.m&&W){const[x,y]=ms.m;ms.m=null;ms.v=ms.on?hit(x,y):null;dirty=true}
+ if(cv.clientWidth&&cv.clientHeight&&(mv||dirty||cv.clientWidth!=W||cv.clientHeight!=H)){dirty=false;for(const g of G){const p=place(g);g.v=p.v;g.vi=p.vi;g.vis=p.vis;g.m=mat(g)}fit();cam();draw(false);glow();labels();marks();if(ms.h!=cur.h){ms.h=cur.h;if(ms.p.length>1)mout()}}requestAnimationFrame(frame)}
+function go(n){st.h=n==S.length-1?110:0;step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
+function leave(){if(step>=0){step=-1;st.h=0;aim(.6,.3)}zoom=1;pan=[0,0]}
+$('all').oninput=e=>{leave();const v=+e.target.value;st.s=Math.min(1,v);st.B=st.T=st.L=Math.max(0,v-1);cap()};
+for(const b of'BTL')$('e'+b).oninput=e=>{leave();st[b]=+e.target.value;st.s=1;$('all').value=Math.max(1,1+Math.min(st.B,st.T,st.L));cap()};
+$('hg').oninput=e=>{leave();st.h=+e.target.value;cap()};
+$('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=1;st.B=st.T=st.L=0;$('all').value=1;cap()};
+const size=g=>g.hi.map((x,i)=>(x-g.lo[i]).toFixed(1)).join(' x ')+' mm (좌우 x 앞뒤 x 높이)';
+function hideui(){const al=sel>=0?G[sel].al:1,TL=G.filter(g=>g.al<1&&!TFB.includes(g.k));document.querySelectorAll('[data-o]').forEach(b=>{b.disabled=sel<0;b.setAttribute('aria-pressed',sel>=0&&+b.dataset.o==Math.round(100-al*100))});$('vO').textContent=sel<0?'부품을 고르세요':Math.round(100-al*100)+'%';$('opx').disabled=!TL.length;
+ $('tl').replaceChildren(...TL.map(g=>{const b=document.createElement('button');b.textContent=g.name+' '+Math.round(100-g.al*100)+'%';b.onclick=()=>{sel=G.indexOf(g);cap()};return b}));
+ $('hide').disabled=$('only').disabled=$('hideg').disabled=sel<0;const L=G.filter(g=>g.hid&&!TFB.includes(g.k));$('show').disabled=!L.length;$('sn').textContent=sel>=0?'고른 부품: '+G[sel].name:L.length?'숨긴 부품을 누르면 다시 보입니다.':'부품을 눌러 고르세요.';
+ $('hl').replaceChildren(...L.map(g=>{const b=document.createElement('button');b.textContent=g.name;b.onclick=()=>{mates(G.indexOf(g)).forEach(i=>G[i].hid=false);g.hid=false;cap()};return b}))}
+$('hide').onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].hid=true);sel=-1;cap()};
+$('hideg').onclick=()=>{const b=G[sel].b;G.forEach(g=>{if(g.b==b)g.hid=true});sel=-1;cap()};
+$('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i));cap()};
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=1);cap()};
+$('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')$('hide').click();if(e.key=='Escape'){sel=-1;if(ms.on)$('ms').click();cap()}});
+$('reset').onclick=()=>{leave();ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=1});sel=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});$('all').value=0;cut.ax=-1;cutui();cap()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));zoom=1;pan=[0,0];dirty=true});$('lb').onchange=()=>dirty=true;
+function pick(x,y){const r=cv.width/W,p=new Uint8Array(4);for(const thru of[false,true]){draw(true,thru);gl.readPixels(Math.round(x*r),Math.round(cv.height-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[0])break}gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;return p[0]-1}
+function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c==cut.ax));const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
+const CV=[[1.1,.3],[.45,.35],[.6,.95]],look=()=>{const[y,p]=CV[cut.ax];cut.f>0?aim(y,p):cut.ax==2?aim(y,-p):aim(y+Math.PI,p)}; // 잘린 면이 보이는 쪽으로 돌린다
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cut.ax=+b.dataset.c;cut.f=1;if(cut.ax>=0){cut.t[cut.ax]=0;cut.r=ends(cut.ax);t2p();look()}cutui()});$('cp').oninput=e=>{cut.t[cut.ax]=+e.target.value;t2p();cutui()};$('cf').onclick=()=>{cut.f*=-1;cut.t[cut.ax]=100-cut.t[cut.ax];look();cutui()};
+// ---- 치수 재기: 누른 자리의 삼각형을 찾아 모서리에 붙이고, 같은 면의 모양(평면/원통)을 읽는다
+const ms={on:false,p:[],v:null,m:null},Pq=new Uint16Array(buf,0,M.nv*6),Iq=new Uint32Array(buf,M.nv*12,M.ni),Sz=M.hi.map((x,i)=>x-M.lo[i]),vx=i=>[0,1,2].map(k=>M.lo[k]+Pq[i*6+k]/65535*Sz[k]);
+const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b,k=1)=>a.map((x,i)=>x+b[i]*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),uni=a=>{const l=len(a)||1;return a.map(x=>x/l)};
+const toW=(m,p)=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]),rot=(m,p)=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]),inv=(m,v)=>[0,1,2].map(i=>m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]);
+const s2=w=>[(V[0]*w[0]+V[4]*w[1]+V[8]*w[2]+V[12]+1)*W/2,(1-(V[1]*w[0]+V[5]*w[1]+V[9]*w[2]+V[13]))*H/2];
+function faceOf(b,t0){ // 이어진 삼각형 = 같은 면
+ if(!b.adj){b.adj=new Map();for(let t=b[0];t<b[0]+b[1];t+=3)for(let k=0;k<3;k++){const v=Iq[t+k];let a=b.adj.get(v);if(!a)b.adj.set(v,a=[]);a.push(t)}}
+ const T=new Set([t0]),q=[t0];while(q.length){const t=q.pop();for(let k=0;k<3;k++)for(const u of b.adj.get(Iq[t+k]))if(!T.has(u)){T.add(u);q.push(u)}}return[...T]}
+function ring(vs,ax){const u=uni(crs(ax,Math.abs(ax[0])<.8?[1,0,0]:[0,1,0])),w=crs(ax,u),P=vs.map(i=>{const p=vx(i);return[dot(p,u),dot(p,w)]}),mx=P.reduce((s,p)=>s+p[0],0)/P.length,my=P.reduce((s,p)=>s+p[1],0)/P.length;
+ let uu=0,vv=0,uv=0,a=0,c=0;for(const p of P){const x=p[0]-mx,y=p[1]-my,z=x*x+y*y;uu+=x*x;vv+=y*y;uv+=x*y;a+=x*z/2;c+=y*z/2}const D=uu*vv-uv*uv;if(D<1e-9)return null;
+ const cx=(a*vv-c*uv)/D,cy=(c*uu-a*uv)/D,rr=Math.sqrt(cx*cx+cy*cy+(uu+vv)/P.length);if(P.some(p=>Math.abs(Math.hypot(p[0]-mx-cx,p[1]-my-cy)-rr)>.03))return null;
+ return{r:rr,c:add(add(u.map(x=>x*(cx+mx)),w,cy+my),ax,dot(vx(vs[0]),ax))}}
+function rim(b,i0,n){const nb=edges(b).nb,S=new Set([i0]),q=[i0];while(q.length){const a=nb.get(q.pop())||[];if(a.length!=2)return null;for(const j of a)if(!S.has(j)){S.add(j);q.push(j)}}if(S.size<8)return null;const f=ring([...S],n);return f&&{k:'o',n,ax:n,...f}} // 평평한 면의 둥근 테두리(구멍, 원판)
+const face=(b,t0)=>{b.fc=b.fc||new Map();let f=b.fc.get(t0);if(!f){f={T:faceOf(b,t0)};f.sh=shape(b,t0,f.T);f.T.forEach(t=>b.fc.set(t,f))}return f};
+function shape(b,t0,T){const ns=[];for(const t of T){const a=vx(Iq[t]),c=crs(sub(vx(Iq[t+1]),a),sub(vx(Iq[t+2]),a)),l=len(c);if(l>1e-4)ns.push([c.map(x=>x/l),l])}
+ const a0=vx(Iq[t0]),n0=uni(crs(sub(vx(Iq[t0+1]),a0),sub(vx(Iq[t0+2]),a0)));if(ns.every(n=>dot(n[0],n0)>.9995))return{k:'p',n:n0};
+ // 축 = 서로 다른 두 법선에 모두 수직인 방향
+ let ax=null,best=.2;for(const n of ns){const c=crs(n0,n[0]),l=len(c);if(l>best){best=l;ax=uni(c)}}if(!ax)return{k:'c',n:n0};
+ for(let i=0;i<3;i++)if(Math.abs(ax[i])>.9998)ax=[0,1,2].map(j=>j==i?1:0);
+ if(ns.some(n=>Math.abs(dot(n[0],ax))>.03))return{k:'c',n:n0};
+ const vs=new Set();T.forEach(t=>{for(let k=0;k<3;k++)vs.add(Iq[t+k])});const f=ring([...vs],ax);return f?{k:'o',n:n0,ax,...f}:{k:'c',n:n0}}
+function edges(b){if(b.ed)return b.ed;const m=new Map();for(let t=b[0];t<b[0]+b[1];t+=3)for(let k=0;k<3;k++){const i=Iq[t+k],j=Iq[t+(k+1)%3],key=Math.min(i,j)*4294967+Math.max(i,j);m.set(key,m.has(key)?null:[i,j,t])}
+ const E=[...m.values()].filter(x=>x),nb=new Map();E.forEach(([i,j])=>{for(const[x,y]of[[i,j],[j,i]]){if(!nb.has(x))nb.set(x,[]);nb.get(x).push(y)}});const C=[];for(const[i,a]of nb){const p=vx(i);if(a.length!=2||dot(uni(sub(vx(a[0]),p)),uni(sub(vx(a[1]),p)))>-.9)C.push([p,i])}return b.ed={E,C,nb}}
+function chain(b,i,j){const nb=edges(b).nb,go=(p,c)=>{const L=[c];for(;;){const a=nb.get(c);if(a.length!=2)break;const n=a[0]==p?a[1]:a[0];if(dot(uni(sub(vx(p),vx(c))),uni(sub(vx(n),vx(c))))>-.9)break;p=c;c=n;L.push(c);if(c==i||c==j)break}return L};const A=go(i,j);if(A[A.length-1]==i)return[i,...A];return[...go(j,i).reverse(),...A]}
+function near9(x,y){const r=cv.width/W,k=Math.ceil(9*r),n=2*k+1,B=new Uint8Array(n*n*4),L=[];draw(true,true);gl.readPixels(Math.round(x*r)-k,Math.round(cv.height-y*r)-k,n,n,gl.RGBA,gl.UNSIGNED_BYTE,B);gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(B[(j*n+i)*4]){const d=Math.hypot(i-k,j-k);if(d<=k)L.push([d,x+(i-k)/r,y-(j-k)/r,B[(j*n+i)*4]-1])}L.sort((a,b)=>a[0]-b[0]);return L}
+function hit(x,y){const h=hit1(x,y);if(h)return h;const L=near9(x,y);for(const k of[0,2,6,15,40])if(L[k]){const q=hit1(L[k][1],L[k][2],L[k][3]);if(q)return q}return null} // 끝 선을 살짝 벗어나 눌러도 잡는다
+function cast(g,o,cl){const m=g.m,lo=inv(m,sub(o,[m[12],m[13],m[14]])),ld=inv(m,E3.map(v=>-v));let bt=1e9,bb,tt;
+ for(const b of g.s){let a0=-1e9,a1=1e9;for(let i=0;i<3;i++){const l=b[3+i]-.01-lo[i],h=b[6+i]+.01-lo[i];if(Math.abs(ld[i])<1e-9){if(l>0||h<0)a1=-1e9}else{const p=l/ld[i],q=h/ld[i];a0=Math.max(a0,Math.min(p,q));a1=Math.min(a1,Math.max(p,q))}}if(a0>a1||a0>bt)continue;
+ for(let t=b[0];t<b[0]+b[1];t+=3){const p=vx(Iq[t]),e=sub(vx(Iq[t+1]),p),f=sub(vx(Iq[t+2]),p),h=crs(ld,f),a=dot(e,h);if(Math.abs(a)<1e-12)continue;const s=sub(lo,p),u=dot(s,h)/a;if(u<0||u>1)continue;const q=crs(s,e),v=dot(ld,q)/a;if(v<0||u+v>1)continue;const d=dot(f,q)/a;if(d<0||d>=bt)continue;
+  if(cut.ax>=0){const w=sub(add(o,E3,-d),g.off);if(dot(cl,w)-cl[3]>0)continue}bt=d;bb=b;tt=t}}
+ return{bt,bb,tt}} // 눈에서 처음 만나는 삼각형
+function hit1(x,y,gi=pick(x,y)){if(gi<0)return null;let ei=-1;const g=G[gi],m=g.m,px=V.px,o=add(add(add([0,0,0],R,-V[12]*W*px/2+(x-W/2)*px),Up,-V[13]*H*px/2+(H/2-y)*px),E3,2000),cl=cv3(),{bt,bb,tt}=cast(g,o,cl);
+ if(!bb)return null;let P=add(o,E3,-bt),sn='면 위';const a=vx(Iq[tt]),nw=rot(m,crs(sub(vx(Iq[tt+1]),a),sub(vx(Iq[tt+2]),a)));let seg=[],cor=[],ft=tt;
+ if(cut.ax>=0&&dot(nw,E3)<0){const A=cut.ax,yy=cut.p+g.off[A];P=add(P,E3,(yy-P[A])/E3[A]);sn='잘린 면'; // 잘린 면을 눌렀다: 잘린 윤곽선에 붙인다
+  for(let t=bb[0];t<bb[0]+bb[1];t+=3){const v=[0,1,2].map(k=>toW(m,vx(Iq[t+k]))),d=v.map(q=>q[A]-yy),c=[];for(let k=0;k<3;k++){const n=(k+1)%3;if(d[k]*d[n]<0)c.push(add(v[k],sub(v[n],v[k]),d[k]/(d[k]-d[n])))}if(c.length==2)seg.push([...c,t])}}
+ else{const e=edges(bb);seg=e.E.map(([i,j,t])=>[toW(m,vx(i)),toW(m,vx(j)),t,i,j]);cor=e.C.map(([p,i])=>[toW(m,p),i]);if(cut.ax>=0){const ok=w=>dot(cl,sub(w,g.off))-cl[3]<=.01;seg=seg.filter(q=>ok(q[0])&&ok(q[1]));cor=cor.filter(q=>ok(q[0]))}}
+ let bd=7,ej=-1;const near=(w,d)=>d<bd&&Math.abs(dot(sub(w,P),E3))<.1+.7*d*px;let Q=null;const seen=w=>cast(g,add(w,E3,2000),cl).bt>2000-.06,first=L=>L.sort((a,b)=>a[0]-b[0]).slice(0,12).find(c=>seen(c[1])); // 가까운 것부터 보이는 것을 고른다
+ {const L=[];for(const[c,i]of cor){const q=s2(c),d=Math.hypot(q[0]-x,q[1]-y);if(near(c,d))L.push([d,c,i])}const c=first(L);if(c){Q=c[1];ei=c[2];sn='꼭짓점'}}
+ if(!Q){bd=10;const L=[];for(const[i,j,t,vi,vj]of seg){const a=s2(i),b=s2(j),dx=b[0]-a[0],dy=b[1]-a[1],k=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1),0,1),w=add(i,sub(j,i),k),d=Math.hypot(a[0]+dx*k-x,a[1]+dy*k-y);if(near(w,d))L.push([d,w,t,vi,vj])}
+  const c=sn=='잘린 면'?L.sort((a,b)=>a[0]-b[0])[0]:first(L);if(c){Q=c[1];if(sn=='잘린 면'){sn='잘린 선';ft=c[2]}else{sn='모서리';ei=c[3];ej=c[4]}}}
+ const fc=sn=='잘린 면'?null:face(bb,ft);let sh=fc?fc.sh:{k:'p',n:inv(m,[0,1,2].map(i=>i==cut.ax?1:0))};if(ei>=0&&sh.k=='p'){const c=rim(bb,ei,sh.n);if(c){sh=c;if(sn!='꼭짓점')sn='둥근 테두리'}}
+ const L3=w=>inv(m,sub(w,[m[12],m[13],m[14]])),r={g,l:L3(Q||P),sn,sh,k:sn=='꼭짓점'?'p':Q?'e':'f',w:[],ca:cut.ax}; // k: 붙은 종류(점/선/면), w: 강조할 선(부품 좌표)
+ if(ej>=0){const c=chain(bb,ei,ej),q=c.map(vx);r.len=0;for(let i=1;i<q.length;i++){r.len+=len(sub(q[i],q[i-1]));r.w.push([q[i-1],q[i]])}r.str=len(sub(q[q.length-1],q[0]))>r.len*.9999;
+  r.all=r.w;if(cut.ax>=0)r.w=r.w.filter(s=>s.some(p=>dot(cl,sub(toW(m,p),g.off))-cl[3]<=.01))}
+ else if(sn=='잘린 선'){const T=new Set(fc.T);r.w=seg.filter(s=>T.has(s[2])).map(s=>[L3(s[0]),L3(s[1])])}
+ else if(sn=='잘린 면')r.w=seg.map(s=>[L3(s[0]),L3(s[1])]);if(r.k=='f'&&fc)r.fc=fc;
+ return r}
+// --- 최단 거리: 점, 선, 면을 모두 삼각형 묶음으로 보고(선과 점은 납작한 삼각형) 가장 가까운 두 자리를 찾는다. 좌표는 조립 상태
+const asm=(q,p)=>sub(toW(q.g.m,p),q.g.off);
+function ent(q){const f=p=>asm(q,p);if(q.k=='p'){const p=f(q.l);return[[p,p,p]]}if(q.fc)return q.fc.T.map(t=>[0,1,2].map(k=>f(vx(Iq[t+k]))));return(q.all||q.w).map(([a,b])=>{const u=f(a),v=f(b);return[u,v,v]})}
+function ss(p,q,r,s){const d=sub(q,p),e=sub(s,r),w=sub(p,r),a=dot(d,d),c=dot(e,e),f=dot(e,w);let u=0,v=0;if(a<1e-12&&c<1e-12);else if(a<1e-12)v=clamp(f/c,0,1);else{const k=dot(d,w);if(c<1e-12)u=clamp(-k/a,0,1);else{const b=dot(d,e),n=a*c-b*b;u=n>1e-12*a*c?clamp((b*f-k*c)/n,0,1):0;v=(b*u+f)/c;if(v<0){v=0;u=clamp(-k/a,0,1)}else if(v>1){v=1;u=clamp((b-k)/a,0,1)}}}return[add(p,d,u),add(r,e,v)]}
+const inT=(p,T)=>{const a=sub(T[1],T[0]),b=sub(T[2],T[0]),c=sub(p,T[0]),A=dot(a,a),B=dot(a,b),C=dot(b,b),D=dot(c,a),E=dot(c,b),n=A*C-B*B;if(n<1e-14)return false;const v=(C*D-B*E)/n,w=(A*E-B*D)/n;return v>=-1e-9&&w>=-1e-9&&v+w<=1+1e-9};
+function tt2(A,B){let d=1e18,r=null;const put=(a,b)=>{const x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2],s=x*x+y*y+z*z;if(s<d){d=s;r=[a,b]}},eA=A[1]==A[2]?(A[0]==A[1]?[[0,0]]:[[0,1]]):[[0,1],[1,2],[2,0]],eB=B[1]==B[2]?(B[0]==B[1]?[[0,0]]:[[0,1]]):[[0,1],[1,2],[2,0]];
+ for(const[i,j]of eA)for(const[k,l]of eB)put(...ss(A[i],A[j],B[k],B[l]));
+ const pr=(X,e,Y,fl)=>{if(Y[1]==Y[2])return;const n0=crs(sub(Y[1],Y[0]),sub(Y[2],Y[0])),l=len(n0);if(l<1e-9)return;const n=n0.map(x=>x/l),h=X.map(p=>dot(sub(p,Y[0]),n));for(let i=0;i<3;i++){const f=add(X[i],n,-h[i]);if(inT(f,Y))fl?put(f,X[i]):put(X[i],f)}
+  for(const[i,j]of e)if(h[i]*h[j]<0){const p=add(X[i],sub(X[j],X[i]),h[i]/(h[i]-h[j]));if(inT(p,Y))put(p,p)}};pr(A,eA,B,false);pr(B,eB,A,true);return[d,r]}
+const bx=T=>[0,1,2].map(i=>Math.min(T[0][i],T[1][i],T[2][i])).concat([0,1,2].map(i=>Math.max(T[0][i],T[1][i],T[2][i]))),bd2=(a,b)=>{let s=0;for(let i=0;i<3;i++){const g=Math.max(a[i]-b[i+3],b[i]-a[i+3],0);s+=g*g}return s};
+function sweep(A,B,best,tol){ // tol>0: 최단에 가까운 삼각형도 모아 준다
+ const a=A.map(bx),b=B.map(bx),al=b=>b.reduce((s,x)=>s.map((v,i)=>i<3?Math.min(v,x[i]):Math.max(v,x[i]))),Ab=al(a),Bb=al(b),lim=bd2(Ab,Bb);let d=best?best[0]:1e18,r=best&&best[1];const KA=new Set(),KB=new Set(),C=[];
+ const ia=A.map((_,i)=>[bd2(a[i],Bb),i]).sort((x,y)=>x[0]-y[0]),ib=B.map((_,i)=>[bd2(b[i],Ab),i]).sort((x,y)=>x[0]-y[0]),cap=()=>tol?(Math.sqrt(d)+tol)**2:d;
+ for(const[la,i]of ia){if(la>cap())break;for(const[lb,j]of ib){if(lb>cap())break;if(bd2(a[i],b[j])>=cap())continue;const[s,q]=tt2(A[i],B[j]);if(s<d){d=s;r=q}if(tol)C.push([s,i,j]);else if(d<=lim+1e-9)return{d,r}}}
+ if(tol)for(const[s,i,j]of C)if(s<=cap()){KA.add(i);KB.add(j)}return{d,r,A:tol&&[...KA].map(i=>A[i]),B:tol&&[...KB].map(i=>B[i])}}
+// 둥근 면과 둥근 선은 잘게 나눠 진짜 원기둥 위로 올린다(모눈 각짐 보정)
+function cyl(q){if(q.k=='p'||q.sh.k!='o')return null;const c=asm(q,q.sh.c),x=uni(rot(q.g.m,q.sh.ax)),r=q.sh.r,foot=p=>add(c,x,dot(sub(p,c),x)),on=p=>{const f=foot(p),v=sub(p,f);return add(f,v,r/(len(v)||1))};return{on,sag:T=>Math.max(...[[0,1],[1,2],[2,0]].map(([i,j])=>{const m=add(T[i],sub(T[j],T[i]),.5);return len(sub(on(m),m))})),
+ split:T=>{const h=(i,j)=>on(add(T[i],sub(T[j],T[i]),.5));if(T[1]==T[2]){const m=h(0,1);return[[T[0],m,m],[m,T[1],T[1]]]}const a=h(0,1),b=h(1,2),e=h(2,0);return[[T[0],a,e],[a,T[1],b],[e,b,T[2]],[a,b,e]]}}}
+function inside(q,o,A){ // 잘린 면: 윤곽 안쪽으로 곧게 내려오는 자리도 본다
+ const B=(A+1)%3,C=(A+2)%3,S=q.map(T=>[T[0],T[1]]),y=S[0][0][A];let best=null;const seen=new Set();for(const T of o)for(const p of T){const k=p.map(x=>x.toFixed(3)).join();if(seen.has(k)||seen.size>3000)continue;seen.add(k);let n=0;for(const[a,b]of S)if(a[C]>p[C]!=b[C]>p[C]&&p[B]<a[B]+(p[C]-a[C])/(b[C]-a[C])*(b[B]-a[B]))n++;if(n&1){const f=[...p];f[A]=y;const d=(p[A]-y)**2;if(!best||d<best[0])best=[d,[f,p]]}}return best}
+function shortest(a,b){let A=ent(a),B=ent(b);if(!A.length||!B.length)return null;const ca=cyl(a),cb=cyl(b);let s=sweep(A,B,null,0);
+ for(const[q,x,y,fl]of[[a,A,B,false],[b,B,A,true]])if(q.sn=='잘린 면'){const i=inside(x,y,q.ca);if(i&&i[0]<s.d)s={d:i[0],r:fl?i[1].reverse():i[1]}}
+ let left=0;if(ca||cb)for(let n=0;n<6;n++){const sg=(c,L)=>c?Math.max(0,...L.map(c.sag)):0;left=sg(ca,A)+sg(cb,B);if(left<.001)break;const k=sweep(A,B,[s.d,s.r],2*left+.002);A=k.A;B=k.B;if(!A.length||A.length*B.length>6e4)break;if(ca)A=A.flatMap(ca.split);if(cb)B=B.flatMap(cb.split);s=sweep(A,B,null,0)}
+ return{d:Math.sqrt(s.d),p:s.r,ap:left>.01||[a,b].some(q=>q.k!='p'&&q.sh.k=='c')}} // ap: 자유 곡면이라 각진 모양으로 잰 값
+const fx=x=>(Math.abs(x)<.005?0:x).toFixed(2),mm=x=>fx(x)+' mm';
+function mout(){const p=ms.p;$('mc').disabled=!p.length;cv.classList.toggle('ms',ms.on);if(!p.length){$('mr').innerHTML=ms.on?'첫 번째 자리를 누르세요. 포인터를 올리면 붙을 점, 선, 면이 파랗게 보입니다.':'켜고 점, 선, 면 가운데 두 곳을 누르면 그 사이의 최단 거리가 나옵니다. 둥근 면이나 구멍 테두리는 지름도 나옵니다.';dirty=true;return}
+ const de=(q,i)=>`${i+1}. ${q.g.name} (${q.sn}${rnd(q)?`, 지름 <b>${mm(q.sh.r*2)}</b>`:''})`;let h=p.map(de).join('<br>');
+ if(p.length==1)h+='<br>두 번째 자리를 누르세요.';else{const[a,b]=p.map(q=>sub(toW(q.g.m,q.l),q.g.off)),d=sub(b,a),[A,B]=p.map(q=>({k:q.k=='f'||rnd(q)?q.sh.k:'-',n:q.sh.n&&rot(q.g.m,q.sh.n),ax:q.sh.ax&&rot(q.g.m,q.sh.ax),c:q.sh.c&&sub(toW(q.g.m,q.sh.c),q.g.off)})),par=(x,y)=>Math.abs(dot(x,y))>.9995;
+  const lr=v=>`좌우 ${fx(Math.abs(v[0]))} / 앞뒤 ${fx(Math.abs(v[1]))} / 높이 ${fx(Math.abs(v[2]))}`,pp=p[0].k=='p'&&p[1].k=='p';ms.s=pp||cur.h!=st.h?null:shortest(p[0],p[1]);const s=ms.s;
+  h=s?`최단 거리 <b class="big">${s.ap?'약 ':''}${mm(s.d)}</b> (${KN[p[0].k]} ↔ ${KN[p[1].k]})<br>${s.d<.005?'서로 닿거나 이어진 곳입니다.':lr(sub(s.p[1],s.p[0]))}<br>찍은 두 점 사이 ${mm(len(d))}<br>${lr(d)}`:`두 점 사이 <b class="big">${mm(len(d))}</b><br>${lr(d)}`;
+  if(s&&s.d>.005){const F=[0,1].filter(i=>p[i].k=='f'&&[A,B][i].k=='p');if(F.length==1||F.length==2&&par(A.n,B.n)){const i=F[0],n=[A,B][i].n,o=[a,b][i],z=ent(p[1-i]).flat().map(x=>dot(sub(x,o),n)),lo=Math.min(...z.slice(0,9e4)),hi=Math.max(...z.slice(0,9e4)),g=lo>0?lo:hi<0?-hi:0;if(g>.005&&Math.abs(g-s.d)>.005)h+=`<br>면에서 수직으로 <b>${mm(g)}</b>`}}
+  if(A.k=='p'&&B.k=='p');
+  else if(A.k=='o'&&B.k=='o'&&par(A.ax,B.ax)){const e=sub(B.c,A.c);h+=`<br>중심 사이 <b>${mm(len(add(e,A.ax,-dot(e,A.ax))))}</b>`}
+  else if(A.k+B.k=='po'||A.k+B.k=='op'){const[f,o,q]=A.k=='p'?[A,B,a]:[B,A,b];if(Math.abs(dot(f.n,o.ax))<.02)h+=`<br>면에서 중심까지 <b>${mm(Math.abs(dot(sub(o.c,q),f.n)))}</b>`}
+  h+='<br>'+p.map(de).join('<br>')}
+ $('mr').innerHTML=h;dirty=true}
+function glow(){const L=[...ms.p.map(q=>[q,[.82,.14,.18]]),...(ms.v?[[ms.v,[.05,.45,.95]]]:[])].filter(([q])=>q.fc&&q.g.vis);if(!L.length)return; // 붙은 면을 칠한다
+ gl.useProgram(pr);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);gl.uniform1f(U.grow,0);gl.uniform2f(U.nud,0,0);gl.uniform1f(U.bias,.0003);gl.uniform1f(U.al,.42);
+ for(const[q,c]of L){const f=q.fc;if(!f.va){f.va=mkvao(new Uint32Array(f.T.flatMap(t=>[Iq[t],Iq[t+1],Iq[t+2]])));f.n=f.T.length*3}gl.bindVertexArray(f.va);gl.uniformMatrix4fv(U.M,false,q.g.m);gl.uniform3fv(U.off,q.g.off);gl.uniform4f(U.flat_,...c,1);gl.drawElements(gl.TRIANGLES,f.n,gl.UNSIGNED_INT,0)}
+ gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.uniform1f(U.bias,0)}
+const rnd=q=>q.sh.k=='o'&&(q.k=='f'||q.sn=='둥근 테두리'),KN={p:'점',e:'선',f:'면'},what=q=>KN[q.k]+(q.k=='p'?'':q.sn=='잘린 면'||q.sn=='잘린 선'?' · '+q.sn:rnd(q)?' · 지름 '+mm(q.sh.r*2):q.len?' · 길이 '+mm(q.len):''); // 화면에 적는 글
+function marks(){let h='';const sp=(q,p)=>s2(toW(q.g.m,p)),n1=a=>a[0].toFixed(1)+' '+a[1].toFixed(1);
+ const wire=(q,c)=>{if(q.w.length)h+=`<path d="${q.w.map(([a,b])=>'M'+n1(sp(q,a))+'L'+n1(sp(q,b))).join('')}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity=".9"/>`};
+ const p=ms.p.filter(q=>q.g.vis);p.forEach(q=>wire(q,'#d1242f'));const q=p.map(a=>sp(a,a.l));if(q.length==2){const[a,b]=ms.p.map(x=>asm(x,x.l)),D=len(sub(b,a)),s=ms.s&&cur.h==st.h?ms.s:null,txt=(m,t,c,z,dy)=>`<text x="${(m[0][0]+m[1][0])/2}" y="${(m[0][1]+m[1][1])/2+dy}" text-anchor="middle" font-size="${z}" font-weight="700" fill="${c}" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`,same=s&&Math.abs(s.d-D)<.005;
+  if(!s||!same)h+=`<path d="M${q[0]}L${q[1]}" stroke="#d1242f" stroke-width="${s?1.5:2.5}"${s?' stroke-dasharray="5 4"':''}/>`;
+  if(s){const e=s.p.map((p,i)=>s2(add(p,ms.p[i].g.off)));h+=`<path d="M${e[0]}L${e[1]}" stroke="#fff" stroke-width="6"/><path d="M${e[0]}L${e[1]}" stroke="#0a7d33" stroke-width="3"/>`+e.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#0a7d33" stroke="#fff" stroke-width="1.5"/>`).join('');
+   const g=Math.hypot((e[0][0]+e[1][0]-q[0][0]-q[1][0])/2,(e[0][1]+e[1][1]-q[0][1]-q[1][1])/2)<34;if(!same)h+=txt(q,mm(D),'#d1242f',12,g?22:-8);h+=txt(e,'최단 '+(s.ap?'약 ':'')+mm(s.d),'#0a7d33',16,-12)}else h+=txt(q,mm(D),'#d1242f',15,-10)}
+ q.forEach(a=>h+=`<circle cx="${a[0]}" cy="${a[1]}" r="5" fill="#d1242f" stroke="#fff" stroke-width="2"/>`);
+ const v=ms.on&&ms.v;if(v&&v.g.vis){wire(v,'#0b6be0');const a=sp(v,v.l),[x,y]=a;h+=v.k=='p'?`<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="#fff" fill-opacity=".6" stroke="#0b6be0" stroke-width="3"/>`:v.k=='e'?`<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#0b6be0" stroke-width="3"/>`:`<path d="M${x-7} ${y}H${x+7}M${x} ${y-7}V${y+7}" stroke="#fff" stroke-width="5"/><path d="M${x-7} ${y}H${x+7}M${x} ${y-7}V${y+7}" stroke="#0b6be0" stroke-width="2"/>`;
+  const rt=x>W-190;h+=`<text x="${x+(rt?-14:14)}" y="${y<40?y+26:y-14}" text-anchor="${rt?'end':'start'}" font-size="14" font-weight="700" fill="#0b6be0" stroke="#fff" stroke-width="4" paint-order="stroke">${what(v)}</text>`}
+ if(h)sv.insertAdjacentHTML('beforeend',h)}
+
+$('ms').onclick=()=>{ms.on=!ms.on;$('ms').setAttribute('aria-pressed',ms.on);ms.v=ms.m=null;if(ms.on){sel=-1;cap()}mout()};$('mc').onclick=()=>{ms.p=[];mout()};
+const pts=new Map(),zoomAt=(x,y,k,dx,dy)=>{const z=clamp(zoom*k,.3,20),f=z/zoom;x-=W/2;y-=H/2+18;pan=[x-(x-dx-pan[0])*f,y-(y-dy-pan[1])*f];zoom=z;dirty=true};cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{if(!W)return;cv.setPointerCapture(e.pointerId);const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){drag={mv:99,b:0,two:true};return}drag={mv:0,b:e.button,i:pick(x,y),up:Math.cos(pit)<0?-1:1}};
+cv.onpointerleave=()=>{if(ms.v||ms.m){ms.v=ms.m=null;dirty=true}};
+cv.onpointermove=e=>{if(ms.on&&!pts.size){const b=cv.getBoundingClientRect();ms.m=[e.clientX-b.left,e.clientY-b.top]}if(!pts.has(e.pointerId)||!drag)return;const o=pts.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];if(pts.size==2){ // 두 손가락: 가운데 점을 따라 화면을 옮기고, 벌리거나 오므리면 그 점을 중심으로 확대한다
+  const q=[...pts.entries()].find(([k])=>k!=e.pointerId)[1],c=cv.getBoundingClientRect(),d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);
+  zoomAt((e.clientX+q[0])/2-c.left,(e.clientY+q[1])/2-c.top,d1/Math.max(d0,1),dx/2,dy/2)}pts.set(e.pointerId,[e.clientX,e.clientY]);drag.mv+=Math.abs(dx)+Math.abs(dy);if(drag.mv>=5)ms.v=ms.m=null;dirty=true;if(pts.size>1||drag.two)return;
+ if(drag.b==2||drag.b==1){pan[0]+=dx;pan[1]+=dy}
+ else{yaw=ty=yaw-dx*.008*drag.up;pit=tp=pit+dy*.008}};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(drag&&drag.mv<5&&drag.b==0){if(ms.on){const b=cv.getBoundingClientRect(),q=hit(e.clientX-b.left,e.clientY-b.top);if(q){if(ms.p.length>1)ms.p=[];ms.p.push(q);mout()}}else{sel=drag.i;cap()}}if(!pts.size)drag=null;dirty=true};
+cv.addEventListener('wheel',e=>{e.preventDefault();const b=cv.getBoundingClientRect();zoomAt(e.clientX-b.left,e.clientY-b.top,Math.exp(-e.deltaY*.0012),0,0)},{passive:false});
+window.__v={shortest,mout,cam:()=>({zoom,pan,yaw,pit}),G,st,S,go,cut,cutui,ms,hit,s2,toW};cap();requestAnimationFrame(frame)})().catch(e=>{document.getElementById('ct').textContent='3D를 불러오지 못했습니다';document.getElementById('cd').textContent=String(e)});
+</script></body></html>

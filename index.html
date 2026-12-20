@@ -25,16 +25,14 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 </style></head><body>
 <header><h1>Numpad21</h1><button id="pick" aria-expanded="false" aria-controls="list">버전</button><div id="now"></div></header>
 <main id="m"><div id="shade" hidden></div><div id="list" hidden></div></main>
+<script src="data/versions.js"></script>
 <script>
-const V=[["v62", "볼륨 휠이 튀어나온 길이 5 → 3 mm"], ["v61", "콘트롤 보드 rev 12m에 맞춰 나사 기둥 이동"], ["v60", "충전 USB-C를 뒷벽에 고정하고 높이를 맞춤"], ["v59", "화면을 정중앙으로, 케이스 폭 113 → 119 mm"], ["v58", "스피커 구멍 6줄을 모두 같은 폭으로, 볼륨 휠 확대"], ["v57", "스피커 구멍을 직사각형 배열로"], ["v56", "스피커를 지름 28 mm로 확대"], ["v55", "볼륨 받침 나사 이동, 장식 나사 삭제"], ["v54", "바닥 공기 구멍 삭제, 바닥 두께 보강"], ["v53", "나사를 M3와 인서트 너트로, 긴 스피커 홈"], ["v52", "스피커를 정중앙으로, 시중 부품을 쓰는 힌지"], ["v51", "배터리 퓨즈를 보드로 옮기고 전선 새 길"], ["v50", "전원 스위치와 잔량 표시를 커넥터로 연결"], ["v49", "남은 내부 전선 19가닥 추가"], ["v48", "화면 케이블을 14가닥으로 상세화"], ["v47", "보드 연결 케이블을 긴 고리로 변경"], ["v46", "안테나, 스위치, 건전지, 케이블 상세화"], ["v45", "키패드 납작 커넥터, 첫 펼침 뷰어"]]; // [이름, 설명], 최신이 맨 앞
+const V=VERSIONS; // data/versions.js: [이름, 설명], 최신이 맨 앞
 const $=i=>document.getElementById(i),pick=$('pick'),list=$('list'),shade=$('shade');let cur,fr;
 const open=o=>{list.hidden=shade.hidden=!o;pick.setAttribute('aria-expanded',o);if(o)list.querySelector('[aria-current=true]').focus()};
 V.forEach(([v,d],i)=>{const b=document.createElement('button');b.dataset.v=v;const n=document.createElement('b'),s=document.createElement('span');n.textContent=v;s.textContent=(i?'':'최신. ')+d;b.append(n,s);b.onclick=()=>{open(false);pick.focus();location.hash=v;show()};list.append(b)});
-// 예전 판은 폭 760 이하면 가로 화면에서도 메뉴가 아래로 간다. 가로면 오른쪽에 두도록 덧입힌다
-const CSS="@media(orientation:landscape) and (max-width:760px){body{flex-direction:row}aside{width:min(300px,45%);height:auto;border-top:0;border-left:1px solid #cfd5db}}";
-const dress=f=>{const go=()=>{if(fr!=f)return;const d=f.contentDocument;if(d&&d.URL!='about:blank'&&d.body){const s=d.createElement('style');s.textContent=CSS;d.head.append(s)}else setTimeout(go,30)};go()};
 function show(){const h=location.hash.slice(1),x=V.find(a=>a[0]==h)||V[0];if(x[0]==cur)return;cur=x[0];
-  if(fr)fr.remove();fr=document.createElement('iframe');fr.title='Numpad21 '+cur+' 3D 뷰어';fr.src=cur+'.html';$('m').prepend(fr);dress(fr);
+  if(fr)fr.remove();fr=document.createElement('iframe');fr.title='Numpad21 '+cur+' 3D 뷰어';fr.src='viewer.html?v='+cur;$('m').prepend(fr);
   pick.textContent='버전 '+cur;$('now').textContent=x[1];document.title='Numpad21 '+cur+' 3D 뷰어';
   list.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==cur))}
 pick.onclick=()=>open(list.hidden);shade.onclick=()=>open(false);
