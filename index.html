@@ -1,11 +1,28 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Numpad21 3D 뷰어</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#eef1f4}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
-</head><body>
-<!-- 최종 버전만 보여 준다. 버전을 고르는 화면은 model_history.html -->
+<title>Numpad21 3D 모델링</title>
+<style>
+:root{color-scheme:light;--ink:#1d2329;--sub:#59636e;--line:#cfd5db;--bg:#eef1f4;--acc:#0b6bcb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px/1.6 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all}
+main{max-width:1080px;margin:0 auto;padding:clamp(20px,5vh,56px) 20px 32px}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.3;margin:0 0 8px}p{margin:0;color:var(--sub);max-width:42em}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0 20px}
+nav a{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;color:inherit;text-decoration:none}
+nav a:hover{border-color:var(--acc)}a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{padding:14px 16px 16px}nav b{display:block;font-size:19px;color:var(--acc)}nav span{color:var(--sub);font-size:14px}
+@media(max-width:640px){nav{grid-template-columns:1fr;gap:12px;margin:20px 0 16px}nav a{flex-direction:row}nav img{width:42%;border-bottom:0;border-right:1px solid var(--line)}nav div{padding:12px 14px;align-self:center}}
+</style></head><body><main>
+<h1>Numpad21 3D 모델링</h1>
+<p>접이식 숫자 키패드 Numpad21의 3D 모델링을 보는 곳입니다. 아래에서 하나를 고르면 돌려 보고, 펼치고, 잘라 보고, 치수를 잴 수 있습니다.</p>
+<nav>
+<a href="viewer.html"><img src="data/thumb_case.webp" alt="" width="640" height="480"><div><b>기구 모델링</b><span>케이스와 안에 들어가는 부품 전체<i id="v"></i></span></div></a>
+<a href="viewer.html?v=control"><img src="data/thumb_control.webp" alt="" width="640" height="480"><div><b>콘트롤 보드</b><span>주문하면 받는 상태. 공장에서 실장하는 부품까지</span></div></a>
+<a href="viewer.html?v=keypad"><img src="data/thumb_keypad.webp" alt="" width="640" height="480"><div><b>키패드 보드</b><span>주문하면 받는 상태. 부품은 모두 아랫면</span></div></a>
+</nav>
+</main>
 <script>document.write('<script src="data/versions.js?t='+Date.now()+'"><\/script>')</script>
 <script>
-const v=VERSIONS[0][0],f=document.createElement('iframe'); // 목록 맨 앞이 최신
-f.title=document.title='Numpad21 '+v+' 3D 뷰어';f.src='viewer.html?v='+v+'&t='+Date.now();document.body.append(f);
+const v=document.getElementById('v');v.style.fontStyle='normal';v.textContent=' ('+VERSIONS[0][0]+')'; // 목록 맨 앞이 최신
+document.querySelectorAll('nav a').forEach(a=>{a.href+=(a.href.includes('?')?'&':'?')+'t='+Date.now()}); // 브라우저에 남은 예전 화면을 쓰지 않는다
 </script></body></html>
