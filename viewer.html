@@ -12,6 +12,7 @@ canvas,svg{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:
 #cap{position:absolute;left:16px;top:14px;right:16px;pointer-events:none}#cap b{font-size:18px}#cap div{color:var(--sub);max-width:34em}
 aside{width:300px;flex:none;background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow:auto}
 h2{font-size:13px;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--line)}h2:first-child{margin-top:0;padding-top:0;border:0}h2 span{float:right;font-weight:400;color:var(--sub)}.row:empty,.hint:empty{display:none}
+h2 .tg{float:right;display:flex;gap:6px;align-items:center;margin:-5px 0;min-height:30px;font-weight:400;cursor:pointer}.tg input{width:18px;height:18px;margin:0;accent-color:var(--acc)}input:disabled{opacity:.45}
 label{display:block;margin:8px 0 0}label span{float:right;color:var(--sub);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;margin:4px 0;accent-color:var(--acc);height:22px}
 button{font:inherit;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer}
@@ -26,11 +27,11 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <aside>
 <h2>덮개 여닫기<span id="vH"></span></h2>
 <input type="range" id="hg" aria-label="덮개 여는 각도" min="0" max="125" step="1" value="0">
-<h2>전체 펼치기</h2>
-<input type="range" id="all" aria-label="전체 펼치기" min="0" max="2" step="0.01" value="0">
+<h2>전체 펼치기<label class="tg"><input type="checkbox" id="ex">펼쳐보기</label></h2>
+<input type="range" id="all" aria-label="전체 펼치기" min="0" max="2" step="0.01" value="0" disabled>
 <div class="row"><button id="reset">모두 처음 상태로</button></div>
-<h2>절단면</h2>
-<div class="row" id="cx"><button data-c="-1" aria-pressed="true">끔</button></div><div class="row" id="cx2"><button data-c="1" aria-pressed="false">전후</button><button data-c="0" aria-pressed="false">좌우</button><button data-c="2" aria-pressed="false">상하</button></div>
+<h2>절단면<label class="tg"><input type="checkbox" id="cc">절단해보기</label></h2>
+<div class="row" id="cx"><button data-c="1" aria-pressed="false" disabled>전후</button><button data-c="0" aria-pressed="false" disabled>좌우</button><button data-c="2" aria-pressed="false" disabled>상하</button></div>
 <label for="cp">자르는 위치<span id="vC">꺼짐</span></label><input type="range" id="cp" min="0" max="100" step="0.1" value="0" disabled>
 <div class="row"><button id="cf" disabled>반대쪽 보기</button></div>
 <h2>고른 부품 숨기기와 투명도</h2>
@@ -41,8 +42,8 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <label id="opl">투명도<span id="vO"></span></label><div class="row" id="op" role="group" aria-labelledby="opl"><button data-o="0" aria-pressed="false" disabled>0%</button><button data-o="20" aria-pressed="false" disabled>20%</button><button data-o="40" aria-pressed="false" disabled>40%</button><button data-o="60" aria-pressed="false" disabled>60%</button><button data-o="80" aria-pressed="false" disabled>80%</button><button data-o="100" aria-pressed="false" disabled>100%</button></div>
 <div class="row"><button id="opx" disabled>투명도 모두 되돌리기</button></div>
 <div class="row" id="tl"></div>
-<h2>치수 재기</h2>
-<div class="row"><button id="ms" aria-pressed="false">치수 재기</button><button id="mc" disabled>지우기</button></div>
+<h2>치수 재기<label class="tg"><input type="checkbox" id="ms">치수재기</label></h2>
+<div class="row"><button id="mc" disabled>잰 치수 지우기</button></div>
 <div id="mr" class="hint"></div>
 <h2>보는 방향</h2>
 <div class="row"><button data-v="0.6,0.3">기본</button><button data-v="0,0">앞</button><button data-v="3.1416,0">뒤</button></div>
@@ -170,9 +171,10 @@ function frame(t){const dt=DT=Math.min(.25,(t-t0)/1e3);t0=t;let mv=false;for(con
  if(cv.clientWidth&&cv.clientHeight&&(mv||dirty||cv.clientWidth!=W||cv.clientHeight!=H)){dirty=false;for(const g of G){const p=place(g);g.v=p.v;g.vi=p.vi;g.vis=p.vis;g.m=mat(g)}fit();cam();draw(false);glow();labels();marks();if(ms.h!=cur.h){ms.h=cur.h;if(ms.p.length>1)mout()}}requestAnimationFrame(frame)}
 function go(n){st.h=n>=0&&S[n][2].includes('키캡')&&S[n][4].includes('L')?Math.min(110,HMAX):0; /* 덮개가 달린 뒤 키캡을 끼우는 판만 덮개를 연다 */step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
 function leave(){if(step>=0){step=-1;st.h=0;aim(.6,.3)}zoom=1;pan=[0,0]}
+const exui=on=>{$('ex').checked=on;$('all').disabled=!on;if(!on)$('all').value=0};$('ex').onchange=e=>{const on=e.target.checked;if(on)leave();else if(step<0)st.s=st.B=st.T=st.L=0;exui(on);cap()}; // 펼치기는 체크했을 때만 움직인다
 $('all').oninput=e=>{leave();const v=+e.target.value;st.s=Math.min(1,v);st.B=st.T=st.L=Math.max(0,v-1);cap()};
 $('hg').max=HMAX;$('hg').oninput=e=>{leave();st.h=+e.target.value;cap()};
-$('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=st.B=st.T=st.L=0;$('all').value=0;cap()};
+$('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=st.B=st.T=st.L=0;exui(false);cap()};
 const size=g=>g.hi.map((x,i)=>(x-g.lo[i]).toFixed(1)).join(' x ')+' mm (좌우 x 앞뒤 x 높이)';
 function hideui(){const al=sel>=0?G[sel].al:1,TL=G.filter(g=>g.al<1&&!TFB.includes(g.k));document.querySelectorAll('[data-o]').forEach(b=>{b.disabled=sel<0;b.setAttribute('aria-pressed',sel>=0&&+b.dataset.o==Math.round(100-al*100))});$('vO').textContent=sel<0?'부품을 고르세요':Math.round(100-al*100)+'%';$('opx').disabled=!TL.length;
  $('tl').replaceChildren(...TL.map(g=>{const b=document.createElement('button');b.textContent=g.name+' '+Math.round(100-g.al*100)+'%';b.onclick=()=>{sel=G.indexOf(g);cap()};return b}));
@@ -184,12 +186,12 @@ $('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i))
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=1);cap()};
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')$('hide').click();if(e.key=='Escape'){sel=-1;if(ms.on)$('ms').click();cap()}});
-$('reset').onclick=()=>{leave();ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=1});sel=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});$('all').value=0;cut.ax=-1;cutui();cap()};
+$('reset').onclick=()=>{leave();ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=1});sel=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on){$('ms').checked=false;$('ms').onchange()}cut.ax=-1;cutui();cap()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));zoom=1;pan=[0,0];dirty=true});$('lb').onchange=()=>dirty=true;
 function pick(x,y){const r=cv.width/W,p=new Uint8Array(4);for(const thru of[false,true]){draw(true,thru);gl.readPixels(Math.round(x*r),Math.round(cv.height-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[0])break}gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;return p[0]-1}
-function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c==cut.ax));const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
+function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.c==cut.ax);b.disabled=!on});$('cc').checked=on;const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
 const CV=[[1.1,.3],[.45,.35],[.6,.95]],look=()=>{const[y,p]=CV[cut.ax];cut.f>0?aim(y,p):cut.ax==2?aim(y,-p):aim(y+Math.PI,p)}; // 잘린 면이 보이는 쪽으로 돌린다
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cut.ax=+b.dataset.c;cut.f=1;if(cut.ax>=0){cut.t[cut.ax]=0;cut.r=ends(cut.ax);t2p();look()}cutui()});$('cp').oninput=e=>{cut.t[cut.ax]=+e.target.value;t2p();cutui()};$('cf').onclick=()=>{cut.f*=-1;cut.t[cut.ax]=100-cut.t[cut.ax];look();cutui()};
+let cax=1;const cset=a=>{cut.ax=a;cut.f=1;if(a>=0){cax=a;cut.t[a]=0;cut.r=ends(a);t2p();look()}cutui()};document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>cset(+b.dataset.c));$('cc').onchange=e=>cset(e.target.checked?cax:-1);$('cp').oninput=e=>{cut.t[cut.ax]=+e.target.value;t2p();cutui()};$('cf').onclick=()=>{cut.f*=-1;cut.t[cut.ax]=100-cut.t[cut.ax];look();cutui()};
 // ---- 치수 재기: 누른 자리의 삼각형을 찾아 모서리에 붙이고, 같은 면의 모양(평면/원통)을 읽는다
 const ms={on:false,p:[],v:null,m:null},Pq=new Uint16Array(buf,0,M.nv*6),Iq=new Uint32Array(buf,M.nv*12,M.ni),Sz=M.hi.map((x,i)=>x-M.lo[i]),vx=i=>[0,1,2].map(k=>M.lo[k]+Pq[i*6+k]/65535*Sz[k]);
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),add=(a,b,k=1)=>a.map((x,i)=>x+b[i]*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),uni=a=>{const l=len(a)||1;return a.map(x=>x/l)};
@@ -289,7 +291,7 @@ function marks(){let h='';const sp=(q,p)=>s2(toW(q.g.m,p)),n1=a=>a[0].toFixed(1)
   const rt=x>W-190;h+=`<text x="${x+(rt?-14:14)}" y="${y<40?y+26:y-14}" text-anchor="${rt?'end':'start'}" font-size="14" font-weight="700" fill="#0b6be0" stroke="#fff" stroke-width="4" paint-order="stroke">${what(v)}</text>`}
  if(h)sv.insertAdjacentHTML('beforeend',h)}
 
-$('ms').onclick=()=>{ms.on=!ms.on;$('ms').setAttribute('aria-pressed',ms.on);ms.v=ms.m=null;if(ms.on){sel=-1;cap()}mout()};$('mc').onclick=()=>{ms.p=[];mout()};
+$('ms').onchange=()=>{ms.on=$('ms').checked;ms.v=ms.m=null;if(ms.on){sel=-1;cap()}mout()};$('mc').onclick=()=>{ms.p=[];mout()};
 const pts=new Map(),zoomAt=(x,y,k,dx,dy)=>{const z=clamp(zoom*k,.3,20),f=z/zoom;x-=W/2;y-=H/2+18;pan=[x-(x-dx-pan[0])*f,y-(y-dy-pan[1])*f];zoom=z;dirty=true};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{if(!W)return;cv.setPointerCapture(e.pointerId);const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){drag={mv:99,b:0,two:true};return}drag={mv:0,b:e.button,i:pick(x,y),up:Math.cos(pit)<0?-1:1}};
 cv.onpointerleave=()=>{if(ms.v||ms.m){ms.v=ms.m=null;dirty=true}};
