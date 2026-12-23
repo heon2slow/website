@@ -9,7 +9,7 @@ body{font:14px/1.45 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;c
 canvas,svg{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:none;cursor:grab}svg{pointer-events:none}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;padding:1px 7px;background:#fff;border:1px solid var(--line);border-radius:3px;pointer-events:none}
 .tag.ly{pointer-events:auto;cursor:pointer;padding:4px 10px;font-size:13px;user-select:none}.tag.ly:hover{border-color:var(--acc)}.tag.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-#cap{position:absolute;left:16px;top:14px;right:16px;pointer-events:none}#cap b{font-size:18px}.bd #cap{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 7px var(--bg)}.bd #cap div{color:#3c454e}#cap div{color:var(--sub);max-width:34em;white-space:pre-line}
+#cap{position:absolute;left:16px;top:14px;right:16px;pointer-events:none}#cap b{font-size:18px}#cap{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 7px var(--bg)}#cap div{color:#3c454e;max-width:34em;white-space:pre-line}
 aside{width:300px;flex:none;background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow:auto}
 h2{font-size:13px;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--line)}h2:first-child{margin-top:0;padding-top:0;border:0}h2 span{float:right;font-weight:400;color:var(--sub)}.row:empty,.hint:empty{display:none}
 h2 .tg{float:right;display:flex;gap:6px;align-items:center;margin:-5px 0;min-height:30px;font-weight:400;cursor:pointer}.tg input{width:18px;height:18px;margin:0;accent-color:var(--acc)}input:disabled{opacity:.45}
@@ -21,7 +21,7 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row#op,.row#lop{gap:4px;flex-wrap:nowrap}.row button{flex:1}
 .row#cx button,.row#op button,.row#lop button,button[data-v]{padding:4px 2px;white-space:nowrap}#hl button,#tl button{flex:none;font-size:12px;min-height:28px}#mr b{color:var(--ink);font-size:15px}#mr b.big{font-size:19px}canvas.ms{cursor:crosshair}.hint{color:var(--sub);font-size:12px;margin:6px 0 0}.home{display:inline-block;margin:-6px 0 8px;padding:5px 0;color:var(--acc);text-decoration:none}.home:hover{text-decoration:underline}h2.ln{border-top:1px solid var(--line)!important;padding-top:12px!important;margin-top:14px!important}#nl button{display:flex;gap:8px;align-items:baseline;width:100%;margin-top:4px;padding:5px 8px;text-align:left}#nl i{flex:none;width:12px;height:12px;border-radius:3px;border:1px solid #0005;align-self:center}#nl button[aria-pressed=true]{background:#e6f0fb;border-color:var(--acc);color:var(--ink)}#nl span{color:var(--sub);font-size:12px}.lr{display:flex;gap:8px;align-items:center;width:100%;margin-top:4px;text-align:left;padding:4px 8px}.lr i{flex:none;width:14px;height:14px;border-radius:3px;border:1px solid #0005}.lr span{margin-left:auto;font-size:12px;opacity:.8}.lr.off{color:var(--sub);text-decoration:line-through}.lr.off[aria-pressed=true]{color:#fff}#lpn{border:1px solid var(--acc);border-top:0;border-radius:0 0 5px 5px;margin:-3px 0 8px;padding:5px 8px 8px;background:#f3f8fd}#lpn .row button{padding:4px 2px;white-space:nowrap}.chk{display:flex;gap:8px;align-items:center;min-height:28px}
 @media(orientation:landscape) and (max-width:760px){aside{width:min(300px,45%)}}
-@media(max-width:500px){.bd #cap{left:12px;top:8px;right:12px}.bd #cap b{font-size:15px}.bd #cap div{font-size:12px;line-height:1.35}.tag.ly{font-size:11px;padding:3px 7px}}
+@media(max-width:500px){#cap{left:12px;top:8px;right:12px}#cap b{font-size:15px}#cap div{font-size:12px;line-height:1.35}.tag.ly{font-size:11px;padding:3px 7px}}
 @media(max-width:760px) and (orientation:portrait){body{flex-direction:column}aside{width:auto;height:44%;border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
 <div id="view"><canvas id="c"></canvas><svg id="s"></svg><div id="tags"></div><div id="cap"><b id="ct">불러오는 중</b><div id="cd"></div></div></div>
@@ -180,7 +180,80 @@ function labels(){let L=[];const open=BD&&cur.B>.3;if(open)LY.forEach((l,j)=>{co
  const sd=[[],[]];L.sort((a,b)=>a[1][1]-b[1][1]);L.forEach((l,i)=>{const r=l[3]||L.length<9?1:open?0:i%2;sd[r].push(l)});
  const top=64;let h='',p='';sd.forEach((A,r)=>{const n=A.length;let y=[];const gap=Math.min(24,(H-top-30)/Math.max(n,1));A.forEach((l,i)=>y[i]=Math.max(l[1][1],i?y[i-1]+gap:top));for(let i=n-1;i>=0;i--)y[i]=Math.min(y[i],i<n-1?y[i+1]-gap:H-24);
  A.forEach((l,i)=>{const x=r?W-12:12;h+=`<div class="tag${l[2]?' on':''}${l[3]?' ly" data-ly="'+l[4]:''}" style="transform:translate(${x}px,${y[i]}px) translate(${r?'-100%':'0'},-50%)">${l[0]}</div>`;const wd=l[0].length*12+(l[3]?26:18),x1=r?x-wd:x+wd;p+=`<path d="M${x1} ${y[i]}L${l[1][0]} ${l[1][1]}" stroke="#59636e" stroke-width="1" opacity=".65" fill="none"/><circle cx="${l[1][0]}" cy="${l[1][1]}" r="2.5" fill="#1d2329"/>`})});if(tg.h!=h)tg.innerHTML=tg.h=h;sv.innerHTML=p}
-function cap(){let t,d;if(step>=0){t=`${step+1}/${S.length}  ${S[step][0]}`;d=S[step][1]}else if(BD&&nets.length&&sel<0){const n=nets.find(n=>n.on)||nets[0];t='배선 '+netnm(n.n);d='이어진 핀 '+M.net[n.n].p.length+'개: '+pins(n.n)}else if(ly>=0){const l=LY[ly];t=l.nm;d=LS[l.k][1]+(l.k=='부품'?' 모두 '+l.ids.length+'개입니다.':'')}else if(sel>=0){const g=G[sel];t=g.name;d=(BD?((M.why||{})[g.k]||'')+'\n크기 ':BN[g.b]+'에 들어 있습니다. 전체 크기 ')+size(g)}else if(BD){t=M.title;d=st.B>.05?'부품과 기판의 층을 벌린 모습입니다. 오른쪽 이름을 누르면 그 레이어가 선택됩니다.':st.s>.05?'부품을 떼어 낸 모습':DESC[QV]}else{t=st.s<.05?'':(st.B||st.T||st.L)?'묶음 속까지 펼침':'큰 묶음으로 펼침';d=''}$('ct').textContent=t;$('cd').textContent=d;
+// 케이스 부품이 하는 일(모든 판이 함께 쓴다). 묶음 이름이 처음 맞는 줄을 쓴다. 보드 부품은 M.why
+const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼륨, 전원 스위치가 모두 여기에 붙고, 뒤쪽 양 끝이 덮개를 잡아 주는 힌지가 됩니다."],
+[/^1-2_바닥통/,"기기의 아랫몸통입니다. 콘트롤 보드와 배터리를 담고, 뒷벽의 구멍으로 충전 단자와 안테나가 나옵니다."],
+[/^1-3_배터리받침/,"배터리 3개가 흔들리거나 서로 닿지 않게 잡아 줍니다. 떨어뜨렸을 때 배터리가 튀어 나가는 것도 막습니다."],
+[/^볼륨받침/,"볼륨 가변저항을 윗판에 고정하는 받침입니다. 손잡이가 뒷벽 구멍 한가운데에서 돌도록 자리를 맞춥니다."],
+[/^볼륨손잡이/,"손가락으로 돌려 소리 크기를 조절하는 바퀴입니다. 뒷벽 밖으로 조금 나와 있어 덮개를 닫고도 돌릴 수 있습니다."],
+[/^1-4_볼륨/,"소리 크기를 조절하는 손잡이와, 그것을 윗판에 고정하는 받침입니다."],
+[/^1-5_스피커누름판/,"스피커를 윗판에 눌러 고정합니다. 소리가 울릴 때 스피커가 떨리거나 빠지지 않게 합니다."],
+[/^1-6_힌지덮개/,"힌지 볼트의 머리를 가리는 뚜껑입니다. 빼면 볼트를 조여 덮개의 뻑뻑한 정도를 다시 맞출 수 있습니다."],
+[/^1-7_인서트너트/,"플라스틱에 박는 황동 나사산입니다. 윗판에 붙는 부품의 나사를 여러 번 풀고 조여도 나사 구멍이 망가지지 않게 합니다."],
+[/^1-8_인서트너트/,"플라스틱에 박는 황동 나사산입니다. 콘트롤 보드와 배터리 받침의 나사를 여러 번 풀고 조여도 나사 구멍이 망가지지 않게 합니다."],
+[/^5-3_인서트너트/,"플라스틱에 박는 황동 나사산입니다. 화면과 덮개 뒤판의 나사를 여러 번 풀고 조여도 나사 구멍이 망가지지 않게 합니다."],
+[/^1-9_USB받침대/,"충전용 USB-C 소켓을 뒷벽에 대고 눌러 고정합니다. 플러그를 꽂고 뺄 때의 힘을 전선 대신 받아 줍니다."],
+[/^바닥판/,"케이스 아래쪽을 막는 판입니다."],
+[/^2_베이스부_키패드보드/,"키 19개가 눌렸는지 읽는 회로판입니다. 읽은 신호를 케이블로 콘트롤 보드에 보냅니다."],
+[/^3-1_키스위치/,"누르면 전기가 이어지는 스위치입니다. 손끝에 느껴지는 누름감이 여기에서 나오며, 보드의 소켓에 꽂혀 있어 바꿔 끼울 수 있습니다."],
+[/^3-2_키패드보드나사/,"키패드 보드를 윗판 아랫면에 고정합니다. 키를 누를 때 보드가 밀려 내려가지 않게 합니다."],
+[/^키캡/,"손가락이 닿는 부분입니다. 키 스위치 위에 끼우며, 어떤 키인지 글자로 보여 줍니다."],
+[/^키패드케이블/,"키패드 보드와 콘트롤 보드를 잇는 케이블입니다. 어떤 키가 눌렸는지 알리는 신호가 지나갑니다."],
+[/^4-1_콘트롤보드/,"전원, 화면, 키패드, 소리, 무선이 모두 모이는 본체 회로판입니다. 부품마다 하는 일은 첫 화면의 '콘트롤 보드'에서 볼 수 있습니다."],
+[/^모듈_Teensy/,"기기의 두뇌입니다. 눌린 키를 읽어 계산하고, 화면, 소리, 무선을 모두 지휘합니다."],
+[/^모듈_TP4056/,"배터리를 안전하게 충전하는 모듈입니다. 다 차면 충전을 멈추고, 배터리를 너무 많이 쓰면 전기를 끊습니다."],
+[/^모듈_MT3608/,"배터리 전압을 5 V로 올리는 모듈입니다. Teensy, 화면, 앰프가 5 V로 움직이기 때문에 필요합니다."],
+[/^모듈_MAX98357/,"Teensy가 보낸 소리 신호를 키워 스피커를 울립니다. Teensy의 신호만으로는 약해서 스피커 소리가 나지 않습니다."],
+[/^모듈_nRF24/,"다른 기기와 무선으로 신호를 주고받는 모듈입니다. 뒤로 나온 단자에 안테나를 끼웁니다."],
+[/^4-2-2_모듈/,"콘트롤 보드에 올리는 모듈들입니다. 계산을 맡는 Teensy, 배터리 충전, 전압 올리기, 소리 키우기, 무선을 나누어 맡습니다."],
+[/^4-2-1_보드나사/,"콘트롤 보드를 바닥 통에 고정합니다. 플러그를 꽂고 뺄 때 보드가 움직이지 않게 합니다."],
+[/^4-2-3_안테나너트/,"안테나 단자를 뒷벽에 단단히 고정합니다. 안테나를 돌려 끼울 때 힘이 무선 모듈로 가지 않게 합니다."],
+[/^4-2-4_USB받침대나사/,"USB 받침대와 콘트롤 보드를 함께 바닥 통에 조입니다. 다른 보드 나사보다 깁니다."],
+[/^4-3-1_잔량표시|^잔량표시$/,"배터리가 얼마나 남았는지 4칸으로 보여 줍니다. 기기를 켰을 때만 표시됩니다."],
+[/^잔량표시나사/,"배터리 잔량 표시를 윗판에 고정합니다."],
+[/^볼륨저항/,"돌린 만큼 전압이 바뀌는 부품입니다. Teensy가 이 전압을 읽어 소리 크기를 정합니다."],
+[/^볼륨너트/,"볼륨 가변저항을 받침에 조여, 손잡이를 돌릴 때 몸통이 함께 돌지 않게 합니다."],
+[/^볼륨나사/,"볼륨 받침을 윗판에 고정합니다."],
+[/^4-3-2_볼륨/,"소리 크기를 정하는 가변저항과 그 고정 부품입니다. Teensy가 돌린 정도를 읽습니다."],
+[/^스피커$|^4-3-3_스피커/,"소리를 내는 부품입니다. 윗판의 긴 구멍을 통해 소리가 위로 나옵니다."],
+[/^스피커나사/,"스피커 누름판을 윗판에 조여 스피커를 고정합니다."],
+[/^4-3-4_전원스위치/,"기기를 켜고 끄는 스위치입니다. 끄면 5 V를 만드는 회로로 가는 전기가 끊깁니다. 꺼진 상태에서도 충전은 됩니다."],
+[/^4-4-1_배터리/,"기기에 전기를 주는 충전식 18650 배터리 3개입니다. 셋을 나란히(병렬로) 이어, 전압은 그대로 두고 오래 쓰게 합니다."],
+[/^4-4-2_접점/,"배터리 양 끝에 닿아 전기를 받는 금속입니다. − 쪽 스프링이 배터리를 밀어 흔들려도 떨어지지 않게 합니다."],
+[/^4-4-3_배터리받침나사/,"배터리 받침을 바닥 통에 고정합니다."],
+[/^4-4-3_밸러스트/,"바닥을 무겁게 하는 철판입니다. 덮개를 열었을 때 기기가 뒤로 넘어가지 않게 합니다."],
+[/^4-4-4_배터리배선/,"배터리 접점에서 콘트롤 보드로 전기를 보내는 전선입니다. 배터리마다 + 선이 따로 있어 각자의 퓨즈를 거칩니다."],
+[/^배터리뚜껑/,"바닥의 배터리 자리를 덮는 뚜껑입니다. 나사 없이 손으로 열어 배터리를 바꿀 수 있습니다."],
+[/^4-5-1_힌지관/,"덮개가 도는 축을 감싸는 관입니다. 덮개가 부드럽게 돌고 플라스틱이 닳지 않게 합니다."],
+[/^4-5-1_힌지부시|^힌지부시/,"힌지 축과 플라스틱 사이에 끼우는 매끄러운 통입니다. 덮개가 부드럽게 돌고 구멍이 닳지 않게 합니다."],
+[/^4-5-2_앞자석|^6-2_덮개자석/,"덮개와 몸통에 하나씩 들어가 서로 당겨, 닫은 덮개가 저절로 열리지 않게 합니다."],
+[/^4-5-3_고무발/,"책상에서 기기가 미끄러지지 않게 하고, 키를 누를 때의 울림을 줄입니다."],
+[/^4-5-4_케이스나사/,"바닥 통과 윗판을 아래에서 조여 하나로 묶습니다. 이 나사를 풀면 기기 속을 열 수 있습니다."],
+[/^4-6-1_안테나/,"무선 신호를 멀리까지 주고받게 합니다. 돌려서 끼우므로 빼거나 바꿀 수 있습니다. 끼우지 않고 무선을 쓰면 신호가 거의 가지 않습니다."],
+[/^4-7-1_/,"앰프 모듈이 키운 소리 신호를 스피커로 보내는 전선입니다."],
+[/^4-7-2_/,"볼륨 가변저항과 콘트롤 보드를 잇는 전선입니다. 손잡이를 돌린 정도가 이 선으로 전달됩니다."],
+[/^4-7-3_/,"전원 스위치와 콘트롤 보드를 잇는 전선입니다. 기기가 쓰는 전기가 모두 이 선을 지나갑니다."],
+[/^4-7-4_/,"배터리 잔량 표시로 가는 전선입니다. 표시기는 이 선의 전압을 재서 남은 양을 보여 줍니다."],
+[/^4-7-5_/,"뒷벽의 충전용 USB-C 소켓과 콘트롤 보드로 가는 전선입니다. 충전만 하고 데이터는 오가지 않습니다."],
+[/^5-1_덮개앞판/,"화면을 붙이는 덮개의 앞쪽 판입니다. 덮개를 열면 보이는 면이며, 화면이 보이는 창이 나 있습니다."],
+[/^5-2_덮개뒤판/,"덮개의 바깥쪽 판입니다. 닫았을 때 윗면이 되어 화면 뒤쪽과 전선을 가리고 보호합니다."],
+[/^화면나사/,"화면을 덮개 앞판에 고정합니다. 덮개 뒤판과 상관없이 화면만 따로 조이고 뺄 수 있습니다."],
+[/^덮개나사|^6-4_덮개나사/,"덮개의 앞판과 뒤판을 조여 하나로 묶습니다."],
+[/^6-1_명판/,"덮개를 열면 보이는 면에 붙이는 장식입니다. 기기가 움직이는 데는 영향이 없습니다."],
+[/^명판/,"덮개를 열면 보이는 면에 붙이는 장식판입니다. 기기가 움직이는 데는 영향이 없습니다."],
+[/^옆장식/,"덮개 옆면의 장식입니다. 기기가 움직이는 데는 영향이 없습니다."],
+[/^고무와셔/,"덮개와 힌지 사이에 눌려 있는 고무입니다. 이 마찰 덕분에 덮개를 원하는 각도에 세워 둘 수 있습니다."],
+[/^힌지너트/,"힌지 볼트가 조여지는 짝입니다. 덮개 속 홈에 들어가 있어 함께 헛돌지 않습니다."],
+[/^힌지볼트/,"오른쪽 힌지의 축입니다. 조이면 고무 와셔가 더 눌려 덮개가 뻑뻑해지고, 풀면 부드러워집니다."],
+[/^6-3_힌지볼트/,"오른쪽 힌지의 축과 고무 와셔입니다. 볼트를 조인 만큼 덮개가 뻑뻑해져 원하는 각도에 세워 둘 수 있습니다."],
+[/^6-3_힌지축/,"덮개를 몸통에 이어 주는 축입니다. 덮개가 이 축을 중심으로 열리고 닫힙니다."],
+[/^6-5_힌지핀/,"왼쪽 힌지의 축입니다. 속이 비어 있어 화면 전선이 이 속을 지나 몸통으로 내려갑니다."],
+[/^화면케이블_커넥터/,"화면 케이블을 콘트롤 보드에 꽂는 커넥터입니다. 전선을 자르지 않고 화면을 분리할 수 있습니다."],
+[/^화면케이블_타이/,"화면 케이블을 윗판에 묶어 둡니다. 덮개를 여닫을 때 당기는 힘이 커넥터까지 가지 않게 합니다."],
+[/화면케이블/,"화면과 콘트롤 보드를 잇는 전선입니다. 그림 신호, 터치 신호, 전원이 지나갑니다."],
+[/^화면(_MSP4021)?$/,"입력한 숫자와 계산 결과를 보여 주는 화면입니다."]],OLD=['본체','바닥 덮개','키패드 쪽 몸체','화면 쪽 몸체','뒤판, 받침판','배터리 홀더','힌지 마개'], // OLD: 구조가 달랐던 초기 판의 부품. 설명을 붙이지 않는다
+ what_=g=>BD?(M.why||{})[g.k]||'':OLD.includes(g.name)?'':(PW.find(w=>w[0].test(g.k))||[0,''])[1]+(g.k=='5-1_덮개앞판'&&+VN.slice(1)>=66?' 앞쪽 손잡이는 몸통의 턱에 걸려 닫은 덮개를 잡아 줍니다.':'');
+function cap(){let t,d;if(step>=0&&sel<0){t=`${step+1}/${S.length}  ${S[step][0]}`;d=S[step][1]}else if(BD&&nets.length&&sel<0){const n=nets.find(n=>n.on)||nets[0];t='배선 '+netnm(n.n);d='이어진 핀 '+M.net[n.n].p.length+'개: '+pins(n.n)}else if(ly>=0){const l=LY[ly];t=l.nm;d=LS[l.k][1]+(l.k=='부품'?' 모두 '+l.ids.length+'개입니다.':'')}else if(sel>=0){const g=G[sel];t=g.name;const y=what_(g);d=(y&&y+'\n')+(BD?'크기 ':BN[g.b]+'에 들어 있습니다. 크기 ')+size(g)}else if(BD){t=M.title;d=st.B>.05?'부품과 기판의 층을 벌린 모습입니다. 오른쪽 이름을 누르면 그 레이어가 선택됩니다.':st.s>.05?'부품을 떼어 낸 모습':DESC[QV]}else{t=st.s<.05?'':(st.B||st.T||st.L)?'묶음 속까지 펼침':'큰 묶음으로 펼침';d=''}$('ct').textContent=t;$('cd').textContent=d;
  netui();lyui();$('vH').textContent=st.h+'°';$('hg').value=st.h;hideui();$('prev').disabled=step<=0;$('again').disabled=$('stop').disabled=step<0;$('next').textContent=step<0?'처음부터':'다음';$('next').disabled=step==S.length-1;dirty=true}
 let drag=null;
 const aim=(y,p)=>{const T=2*Math.PI;yaw-=Math.round((yaw-y)/T)*T;pit-=Math.round((pit-p)/T)*T;ty=y;tp=p}; // 여러 바퀴 돌린 뒤에도 가까운 쪽으로 돌아온다
