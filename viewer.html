@@ -108,7 +108,7 @@ if(BD){document.body.classList.add('bd');document.title='Numpad21 '+M.title;$('n
 const WIRES=['4-7-1_스피커전선','4-7-2_볼륨전선','4-7-3_전원스위치전선','4-7-4_잔량표시전선'];
 // 조립 순서: [제목, 설명, 들어가는 묶음, 보는 높이각, 화면에 남는 큰 묶음]
 const S=M.steps.map(x=>[x.t,x.d,Object.keys(x.p),x.tp,x.vis,x.ty,x.fx,x]);
-const st={s:0,B:0,T:0,L:0,h:0},cur={...st};let nets=[],step=-1,tw=1,sel=-1,ly=-1,yaw=BD?BV[0]:.6,pit=BD?BV[1]:.3,ty=yaw,tp=pit,zoom=1,pan=[0,0],ctr=null,dist=1,dirty=true,t0=0,snap=true;
+const st={s:0,B:0,T:0,L:0,h:0},cur={...st};let nets=[],step=-1,tw=1,sel=-1,ly=-1,yaw=BD?BV[0]:.6,pit=BD?BV[1]:.3,ty=yaw,tp=pit,zoom=1,pan=[0,0],ctr=null,dist=1,dirty=true,t0=0,snap=true,hold=null;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ease=t=>t*t*(3-2*t);
 const when=k=>S.findIndex(s=>s[2].includes(k));const iLid=S.findIndex(s=>s[6]=='lid'),iTop=S.findIndex(s=>s[6]=='top');
 const walk=(P,p)=>{if(!P||!p)return[0,0,0,0];const A=[[0,0,0,0],...P.map(q=>[...q,0].slice(0,4))],L=A.slice(1).map((q,i)=>Math.hypot(q[0]-A[i][0],q[1]-A[i][1],q[2]-A[i][2])+Math.abs(q[3]-A[i][3])*.4);let t=p*L.reduce((x,y)=>x+y,0);for(let i=0;i<L.length;i++){if(t<=L[i]&&L[i])return A[i].map((x,j)=>x+(A[i+1][j]-x)*t/L[i]);t-=L[i]}return A[A.length-1]}; // 제자리에서 바깥으로 이어지는 길
@@ -155,7 +155,9 @@ function cam(){const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;co
  const ph=BD&&W<=500,lw=ph?60+110*Math.min(1,cur.B):($('lb').checked||BD&&cur.B>.3)&&W>500?300:60;CO=ph?[-58*Math.min(1,cur.B),46]:[0,18]; // 좁은 화면의 보드: 위는 설명, 오른쪽은 라벨 자리를 비운다
  const want=Math.max((b[1]-a[1])/(H-(ph?130:110)),(b[0]-a[0])/(W-lw))/1; // 화면 1픽셀의 mm (직교 투영)
  const c=[0,1,2].map(i=>(a[i]+b[i])/2),D=b[2]-a[2]+400;
- if(!ctr||snap){ctr=c;dist=want;snap=false}else{const k=drag?0:1-Math.exp(-DT*9);ctr=ctr.map((x,i)=>x+(c[i]-x)*(i==2?1:k));dist+=(want-dist)*k;if(Math.abs(want-dist)/want>.002||Math.hypot(ctr[0]-c[0],ctr[1]-c[1])>.2)dirty=true}
+ if(hold&&hold.k!=hkey())hold=null; // 부품을 숨기거나 다시 보이면 원래대로 화면을 맞춘다
+ if(hold&&ctr&&!snap){const p=hold.p||(hold.p=[0,1,2].map(i=>R[i]*ctr[0]+Up[i]*ctr[1]+E3[i]*c[2]));ctr=[dot(R,p),dot(Up,p),c[2]]} // 덮개를 여닫는 동안은 보던 자리와 크기를 그대로 둔다
+ else if(!ctr||snap){ctr=c;dist=want;snap=false}else{const k=drag?0:1-Math.exp(-DT*9);ctr=ctr.map((x,i)=>x+(c[i]-x)*(i==2?1:k));dist+=(want-dist)*k;if(Math.abs(want-dist)/want>.002||Math.hypot(ctr[0]-c[0],ctr[1]-c[1])>.2)dirty=true}
  const px=dist/zoom,sx=2/(W*px),syy=2/(H*px),ox=ctr[0]-(pan[0]+CO[0])*px,oy=ctr[1]+(pan[1]+CO[1])*px;
  V=new Float32Array([R[0]*sx,Up[0]*syy,-E3[0]*2/D,0,R[1]*sx,Up[1]*syy,-E3[1]*2/D,0,R[2]*sx,Up[2]*syy,-E3[2]*2/D,0,-ox*sx,-oy*syy,c[2]*2/D,1]);V.px=px}
 function draw(ids,thru){gl.bindFramebuffer(gl.FRAMEBUFFER,ids?fb:null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...(ids?[0,0,0,0]:[.933,.945,.957,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.uniform2f(U.scr,cv.width,cv.height);gl.uniform2f(U.nud,0,0);gl.uniform1f(U.grow,0);gl.uniformMatrix4fv(U.V,false,V);gl.uniform3fv(U.lo,M.lo);gl.uniform3fv(U.sz,M.hi.map((x,i)=>x-M.lo[i]));gl.uniform3fv(U.eye,E3);gl.uniform1i(U.pal,0);gl.uniform4fv(U.clip,cv3());gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx);
@@ -343,11 +345,12 @@ function frame(t){const dt=DT=Math.min(.25,(t-t0)/1e3);t0=t;let mv=false;for(con
  if(Math.abs(ty-yaw)+Math.abs(tp-pit)>1e-3){yaw+=(ty-yaw)*Math.min(1,dt*8);pit+=(tp-pit)*Math.min(1,dt*8);mv=true}
  if(ms.m&&W){const[x,y]=ms.m;ms.m=null;ms.v=ms.on?hit(x,y):null;dirty=true}
  if(cv.clientWidth&&cv.clientHeight&&(mv||dirty||cv.clientWidth!=W||cv.clientHeight!=H)){dirty=false;for(const g of G){const p=place(g);g.v=p.v;g.vi=p.vi;g.vis=p.vis;g.m=mat(g)}fit();cam();draw(false);netglow();layglow();glow();labels();marks();if(ms.h!=cur.h){ms.h=cur.h;if(ms.p.length>1)mout()}}requestAnimationFrame(frame)}
-function go(n){st.h=n>=0&&S[n][2].includes('키캡')&&S[n][4].includes('L')?Math.min(110,HMAX):0; /* 덮개가 달린 뒤 키캡을 끼우는 판만 덮개를 연다 */step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
-function leave(){if(step>=0){step=-1;st.h=0;aim(.6,.3)}zoom=1;pan=[0,0]}
-const exui=on=>{$('ex').checked=on;$('all').disabled=!on;if(!on)$('all').value=0};$('ex').onchange=e=>{const on=e.target.checked;if(on)leave();else if(step<0)st.s=st.B=st.T=st.L=0;if(BD)aim(BV[0],on?Math.sign(BV[1])*.5:BV[1]);exui(on);cap()}; // 펼치기는 체크했을 때만 움직인다
+function go(n){hold=null;st.h=n>=0&&S[n][2].includes('키캡')&&S[n][4].includes('L')?Math.min(110,HMAX):0; /* 덮개가 달린 뒤 키캡을 끼우는 판만 덮개를 연다 */step=n;tw=0;sel=-1;zoom=1;pan=[0,0];G.forEach(g=>g.hid=false);n>=0?aim(S[n][5]||.6,S[n][3]):aim(.6,.3);cap()}
+const hkey=()=>G.map(g=>+g.hid).join('');
+function leave(){hold=null;if(step>=0){step=-1;st.h=0;aim(.6,.3)}zoom=1;pan=[0,0]}
+const exui=on=>{$('ex').checked=on;$('all').disabled=!on;if(!on)$('all').value=0};$('ex').onchange=e=>{const on=e.target.checked;hold=null;if(on)leave();else if(step<0)st.s=st.B=st.T=st.L=0;if(BD)aim(BV[0],on?Math.sign(BV[1])*.5:BV[1]);exui(on);cap()}; // 펼치기는 체크했을 때만 움직인다
 $('all').oninput=e=>{leave();const v=+e.target.value;st.s=Math.min(1,v);st.B=st.T=st.L=Math.max(0,v-1);cap()};
-$('hg').max=HMAX;$('hg').oninput=e=>{leave();st.h=+e.target.value;cap()};
+$('hg').max=HMAX;$('hg').oninput=e=>{step=-1;hold=hold||{k:hkey()};st.h=+e.target.value;cap()};
 $('next').onclick=()=>go(step<0?0:step+1);$('prev').onclick=()=>go(step-1);$('again').onclick=()=>go(step);$('stop').onclick=()=>{go(-1);st.s=st.B=st.T=st.L=0;exui(false);cap()};
 const size=g=>g.hi.map((x,i)=>(x-g.lo[i]).toFixed(1)).join(' x ')+' mm (좌우 x 앞뒤 x 높이)';
 function hideui(){const al=sel>=0?G[sel].al:1,TL=G.filter(g=>g.al!=g.a0&&!TFB.includes(g.k)&&!(BD&&LY.some(l=>l.ids.includes(G.indexOf(g))&&(g.ly||lal(l)!=null&&l.ids.length>1))));document.querySelectorAll('[data-o]').forEach(b=>{b.disabled=sel<0;b.setAttribute('aria-pressed',sel>=0&&+b.dataset.o==Math.round(100-al*100))});$('vO').textContent=sel<0?'부품을 고르세요':Math.round(100-al*100)+'%';$('opx').disabled=!G.some(g=>g.al!=g.a0);
@@ -372,7 +375,7 @@ const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
 $('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on){$('ms').checked=false;$('ms').onchange()}cut.ax=-1;cutui();cap()};
-document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));zoom=1;pan=[0,0];dirty=true});$('lb').onchange=()=>dirty=true;
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));hold=null;zoom=1;pan=[0,0];dirty=true});$('lb').onchange=()=>dirty=true;
 function pick(x,y){const r=cv.width/W,p=new Uint8Array(4);for(const thru of[false,true]){draw(true,thru);gl.readPixels(Math.round(x*r),Math.round(cv.height-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[0])break}gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;return p[0]-1}
 function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.c==cut.ax);b.disabled=!on});$('cc').checked=on;const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
 const CV=[[1.1,.3],[.45,.35],[.6,.95]],look=()=>{const[y,p]=CV[cut.ax];cut.f>0?aim(y,p):cut.ax==2?aim(y,-p):aim(y+Math.PI,p)}; // 잘린 면이 보이는 쪽으로 돌린다
