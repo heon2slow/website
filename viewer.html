@@ -200,6 +200,7 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 [/^1-9_USB받침대/,"충전용 USB-C 소켓을 뒷벽에 대고 눌러 고정합니다. 플러그를 꽂고 뺄 때의 힘을 전선 대신 받아 줍니다."],
 [/^바닥판/,"케이스 아래쪽을 막는 판입니다."],
 [/^2_베이스부_키패드보드/,"키 19개가 눌렸는지 읽는 회로판입니다. 읽은 신호를 케이블로 콘트롤 보드에 보냅니다."],
+[/^스태빌라이저/,"두 칸짜리 Enter 키가 기울지 않게 잡아 주는 부품입니다. 양쪽 기둥이 철사로 이어져 있어, 키의 끝을 눌러도 전체가 고르게 내려갑니다."],
 [/^3-1_키스위치/,"누르면 전기가 이어지는 스위치입니다. 손끝에 느껴지는 누름감이 여기에서 나오며, 보드의 소켓에 꽂혀 있어 바꿔 끼울 수 있습니다."],
 [/^3-2_키패드보드나사/,"키패드 보드를 윗판 아랫면에 고정합니다. 키를 누를 때 보드가 밀려 내려가지 않게 합니다."],
 [/^키캡_본체/,"키 스위치의 십자 축에 끼우는 투명한 몸체입니다. LED 빛이 옆면으로 비칩니다. 윗부분 둘레의 작은 돌기에 키캡 윗면이 걸립니다."],
@@ -262,7 +263,8 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 [/^화면(_MSP4021)?$/,"입력한 숫자와 계산 결과를 보여 주는 화면입니다."]],OLD=['본체','바닥 덮개','키패드 쪽 몸체','화면 쪽 몸체','뒤판, 받침판','배터리 홀더','힌지 마개'], // OLD: 구조가 달랐던 초기 판의 부품. 설명을 붙이지 않는다
  what_=g=>BD?(M.why||{})[g.k]||'':OLD.includes(g.name)?'':(PW.find(w=>w[0].test(g.k))||[0,''])[1]+(g.k=='5-1_덮개앞판'&&+VN.slice(1)>=66?' 앞쪽 손잡이는 몸통의 턱에 걸려 닫은 덮개를 잡아 줍니다.':'')+(/^1-2_바닥통/.test(g.k)&&+VN.slice(1)>=73?' 양옆 뒤쪽의 세로 홈은 안의 열을 내보내는 통풍구입니다.':'')+(+VN.slice(1)>=72?g.k=='키캡'?' 비치는 재질이라 아래 LED 빛이 올라옵니다.':/^2_베이스부/.test(g.k)?' 키마다 하나씩 붙은 LED가 키를 아래에서 비춥니다.':/^키패드케이블/.test(g.k)?' LED로 가는 신호와 5 V도 함께 지나갑니다.':'':'');
 // 모델명과 사양 [묶음, 모델, 사양]. 부품표가 바뀌면 같이 고친다. 부품이 달랐던 옛 판(PSV 앞)에는 보이지 않는다. 보드 부품은 M.spec
-const PSV=66,PS72=[[/^키캡_본체/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용"],
+const PSV=66,PS72=[[/^스태빌라이저/,"2u 스태빌라이저 (체리식, 윗판에 끼우는 형, 제품 미정)","Enter용 1개, 축 간격 23.876 mm (가운데에서 11.938씩). 모양은 대표 형상"],
+[/^키캡_본체/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용"],
 [/^키캡_윗면/,"3D 프린터 출력 (불투명 재질, 미정)","1칸 키 18개와 세로 2칸 Enter 1개. 가운데 두께 1.2, 옆 끼움 틈 0.05, 걸림 돌기 0.12"],
 [/^키캡/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용. 아래 LED 빛이 비침"],
 [/^2_베이스부/,"직접 설계한 기판","2층, 두께 1.6 mm. 키마다 RGB LED SK6812MINI-E 19개, Kailh CPG151101S11 소켓 19개, 1N4148W 다이오드 19개, JST 12핀 커넥터"],
@@ -365,7 +367,7 @@ $('hide').onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].hid=true);sel=
 $('hideg').onclick=()=>{const b=G[sel].b;G.forEach(g=>{if(g.b==b)g.hid=true});sel=-1;cap()};
 $('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i));cap()};
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=g.a0);cap()};
-const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|볼륨손잡이|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.2);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 80%로
+const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|볼륨손잡이|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.4);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 60%로
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
 $('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on){$('ms').checked=false;$('ms').onchange()}cut.ax=-1;cutui();cap()};
