@@ -50,9 +50,9 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <details class="fd" id="hd" hidden><summary>숨긴 부품 <span id="hn"></span></summary><div class="row" id="hl"></div></details>
 <label id="opl">투명도<span id="vO"></span></label><div class="row" id="op" role="group" aria-labelledby="opl"><button data-o="0" aria-pressed="false" disabled>0%</button><button data-o="20" aria-pressed="false" disabled>20%</button><button data-o="40" aria-pressed="false" disabled>40%</button><button data-o="60" aria-pressed="false" disabled>60%</button><button data-o="80" aria-pressed="false" disabled>80%</button><button data-o="100" aria-pressed="false" disabled>100%</button></div>
 <div class="row"><button id="opx" disabled>투명도 모두 되돌리기</button></div>
-<div class="row" id="clr"><button id="clx">투명 부품은 투명하게 보기</button></div>
+<div class="row" id="clr"><button id="clx">투명 부품을 불투명하게 보기</button></div>
 <label class="chk"><input type="checkbox" id="inr" checked disabled>투명 부품의 안쪽 형상과 선 보기</label>
-<details class="fd" id="td" hidden><summary>투명하게 한 부품 <span id="tn"></span></summary><div class="row" id="tl"></div></details>
+<details class="fd" id="td" hidden><summary>투명도를 바꾼 부품 <span id="tn"></span></summary><div class="row" id="tl"></div></details>
 <div id="nb" hidden><h2 class="ln">연결된 배선<span id="nc"></span></h2>
 <p class="hint" id="nh">배선이나 부품을 누르면 이어진 배선이 모두 강조됩니다.</p>
 <div id="nl"></div>
@@ -380,10 +380,10 @@ $('hide').onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].hid=true);sel=
 $('hideg').onclick=()=>{const b=G[sel].b;G.forEach(g=>{if(g.b==b)g.hid=true});sel=-1;cap()};
 $('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i));cap()};
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=g.a0);cap()};
-const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.2);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 80%로
+const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;let clear;const clr=on=>{clear=on;if(!BD)CLR.forEach(g=>g.al=g.a0=on?.2:1);$('clx').textContent=on?'투명 부품을 불투명하게 보기':'투명 부품을 투명하게 보기'};clr(true);$('clx').onclick=()=>{clr(!clear);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분은 처음부터 투명도 80%. 버튼으로 한 번에 불투명과 오간다
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
-$('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();$('inr').checked=true;G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on)mset(false);cut.ax=-1;cutui();cap()};
+$('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();$('inr').checked=true;clr(true);G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on)mset(false);cut.ax=-1;cutui();cap()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));hold=null;zoom=1;pan=[0,0];dirty=true});$('lb').onchange=$('inr').onchange=()=>dirty=true;
 function pick(x,y){const r=cv.width/W,p=new Uint8Array(4);for(const thru of[false,true]){draw(true,thru);gl.readPixels(Math.round(x*r),Math.round(cv.height-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[0])break}gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;return p[0]-1}
 function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.c==cut.ax);b.disabled=!on});$('cc').checked=on;const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
