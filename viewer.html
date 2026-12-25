@@ -49,6 +49,7 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <div class="row" id="hl"></div>
 <label id="opl">투명도<span id="vO"></span></label><div class="row" id="op" role="group" aria-labelledby="opl"><button data-o="0" aria-pressed="false" disabled>0%</button><button data-o="20" aria-pressed="false" disabled>20%</button><button data-o="40" aria-pressed="false" disabled>40%</button><button data-o="60" aria-pressed="false" disabled>60%</button><button data-o="80" aria-pressed="false" disabled>80%</button><button data-o="100" aria-pressed="false" disabled>100%</button></div>
 <div class="row"><button id="opx" disabled>투명도 모두 되돌리기</button></div>
+<div class="row" id="clr"><button id="clx">투명 부품은 투명하게 보기</button></div>
 <div class="row" id="tl"></div>
 <div id="nb" hidden><h2 class="ln">연결된 배선<span id="nc"></span></h2>
 <p class="hint" id="nh">배선이나 부품을 누르면 이어진 배선이 모두 강조됩니다.</p>
@@ -199,7 +200,6 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 [/^1-9_USB받침대/,"충전용 USB-C 소켓을 뒷벽에 대고 눌러 고정합니다. 플러그를 꽂고 뺄 때의 힘을 전선 대신 받아 줍니다."],
 [/^바닥판/,"케이스 아래쪽을 막는 판입니다."],
 [/^2_베이스부_키패드보드/,"키 19개가 눌렸는지 읽는 회로판입니다. 읽은 신호를 케이블로 콘트롤 보드에 보냅니다."],
-[/^키스위치_윗몸통/,"키 스위치의 투명한 윗덮개입니다. 아래 LED 빛을 키캡까지 통과시키고, 가운데 축이 곧게 오르내리도록 잡아 줍니다."],
 [/^3-1_키스위치/,"누르면 전기가 이어지는 스위치입니다. 손끝에 느껴지는 누름감이 여기에서 나오며, 보드의 소켓에 꽂혀 있어 바꿔 끼울 수 있습니다."],
 [/^3-2_키패드보드나사/,"키패드 보드를 윗판 아랫면에 고정합니다. 키를 누를 때 보드가 밀려 내려가지 않게 합니다."],
 [/^키캡_본체/,"키 스위치의 십자 축에 끼우는 투명한 몸체입니다. LED 빛이 옆면으로 비칩니다. 윗부분 둘레의 작은 돌기에 키캡 윗면이 걸립니다."],
@@ -264,7 +264,6 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 // 모델명과 사양 [묶음, 모델, 사양]. 부품표가 바뀌면 같이 고친다. 부품이 달랐던 옛 판(PSV 앞)에는 보이지 않는다. 보드 부품은 M.spec
 const PSV=66,PS72=[[/^키캡_본체/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용"],
 [/^키캡_윗면/,"3D 프린터 출력 (불투명 재질, 미정)","1칸 키 18개와 세로 2칸 Enter 1개. 가운데 두께 1.2, 옆 끼움 틈 0.05, 걸림 돌기 0.12"],
-[/^키스위치_윗몸통/,"CHERRY MX2A-E1NA의 투명 윗몸통","스위치에 붙어서 오는 부분. 모양은 사진을 보고 그린 대표 형상"],
 [/^키캡/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용. 아래 LED 빛이 비침"],
 [/^2_베이스부/,"직접 설계한 기판","2층, 두께 1.6 mm. 키마다 RGB LED SK6812MINI-E 19개, Kailh CPG151101S11 소켓 19개, 1N4148W 다이오드 19개, JST 12핀 커넥터"],
 [/^3-1_/,"CHERRY MX2A-E1NA (MX Blue RGB, 투명 윗몸통)","19개, 딸깍 소리가 나는 방식, 누르는 힘 50 cN, 눌리는 깊이 4.0 mm, 2.2 mm에서 입력"],
@@ -366,6 +365,7 @@ $('hide').onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].hid=true);sel=
 $('hideg').onclick=()=>{const b=G[sel].b;G.forEach(g=>{if(g.b==b)g.hid=true});sel=-1;cap()};
 $('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i));cap()};
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=g.a0);cap()};
+const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|볼륨손잡이|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.2);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 80%로
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
 $('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on){$('ms').checked=false;$('ms').onchange()}cut.ax=-1;cutui();cap()};
