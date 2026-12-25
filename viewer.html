@@ -56,8 +56,8 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <p class="hint" id="nh">배선이나 부품을 누르면 이어진 배선이 모두 강조됩니다.</p>
 <div id="nl"></div>
 <div class="row"><button id="nx" disabled>강조 지우기</button></div></div>
-<h2>치수 재기<label class="tg"><input type="checkbox" id="ms">치수재기</label></h2>
-<div class="row"><button id="mc" disabled>잰 치수 지우기</button></div>
+<h2>치수 재기</h2>
+<div class="row"><button id="ms" aria-pressed="false">치수 재기</button><button id="mc" disabled>잰 치수 지우기</button></div>
 <div id="mr" class="hint"></div>
 <h2>보는 방향</h2>
 <div class="row"><button data-v="0.6,0.3">기본</button><button data-v="0,0">앞</button><button data-v="3.1416,0">뒤</button></div>
@@ -379,7 +379,7 @@ document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;
 const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.2);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 80%로
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
-$('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();$('inr').checked=false;G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on){$('ms').checked=false;$('ms').onchange()}cut.ax=-1;cutui();cap()};
+$('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();$('inr').checked=false;G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on)mset(false);cut.ax=-1;cutui();cap()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));hold=null;zoom=1;pan=[0,0];dirty=true});$('lb').onchange=$('inr').onchange=()=>dirty=true;
 function pick(x,y){const r=cv.width/W,p=new Uint8Array(4);for(const thru of[false,true]){draw(true,thru);gl.readPixels(Math.round(x*r),Math.round(cv.height-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[0])break}gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;return p[0]-1}
 function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.c==cut.ax);b.disabled=!on});$('cc').checked=on;const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
@@ -457,10 +457,10 @@ function shortest(a,b){let A=ent(a),B=ent(b);if(!A.length||!B.length)return null
  let left=0;if(ca||cb)for(let n=0;n<6;n++){const sg=(c,L)=>c?Math.max(0,...L.map(c.sag)):0;left=sg(ca,A)+sg(cb,B);if(left<.001)break;const k=sweep(A,B,[s.d,s.r],2*left+.002);A=k.A;B=k.B;if(!A.length||A.length*B.length>6e4)break;if(ca)A=A.flatMap(ca.split);if(cb)B=B.flatMap(cb.split);s=sweep(A,B,null,0)}
  return{d:Math.sqrt(s.d),p:s.r,ap:left>.01||[a,b].some(q=>q.k!='p'&&q.sh.k=='c')}} // ap: 자유 곡면이라 각진 모양으로 잰 값
 const fx=x=>(Math.abs(x)<.005?0:x).toFixed(2),mm=x=>fx(x)+' mm';
-function mout(){const p=ms.p;$('mc').disabled=!p.length;cv.classList.toggle('ms',ms.on);if(!p.length){$('mr').innerHTML='';dirty=true;return}
+function mout(){const p=ms.p;$('mc').disabled=!p.length;cv.classList.toggle('ms',ms.on);if(!p.length){$('mr').textContent=ms.on?'첫 번째 자리를 누르세요.':'';dirty=true;return}
  const de=(q,i)=>`${i+1}. ${q.g.name} (${q.sn}${rnd(q)?`, 지름 <b>${mm(q.sh.r*2)}</b>`:''})`;let h=p.map(de).join('<br>');
- if(p.length==1);else{const[a,b]=p.map(q=>sub(toW(q.g.m,q.l),q.g.off)),d=sub(b,a),[A,B]=p.map(q=>({k:q.k=='f'||rnd(q)?q.sh.k:'-',n:q.sh.n&&rot(q.g.m,q.sh.n),ax:q.sh.ax&&rot(q.g.m,q.sh.ax),c:q.sh.c&&sub(toW(q.g.m,q.sh.c),q.g.off)})),par=(x,y)=>Math.abs(dot(x,y))>.9995;
-  const lr=v=>`좌우 ${fx(Math.abs(v[0]))} / 앞뒤 ${fx(Math.abs(v[1]))} / 높이 ${fx(Math.abs(v[2]))}`,pp=p[0].k=='p'&&p[1].k=='p';tl=[0,1].findIndex(i=>p[i].k=='e'&&!rnd(p[i])&&p[1-i].k=='f'&&[A,B][1-i].k=='p'&&(z=>Math.max(...z)-Math.min(...z)>.01)(ent(p[i]).flat().map(x=>dot(x,[A,B][1-i].n)))),e=tl<0?p:p.map((q,i)=>i==tl?{...q,k:'p'}:q); // 면과 나란하지 않은 선은 찍은 자리를 점으로 보고 잰다
+ if(p.length==1)h+='<br>두 번째 자리를 누르세요.';else{const[a,b]=p.map(q=>sub(toW(q.g.m,q.l),q.g.off)),d=sub(b,a),[A,B]=p.map(q=>({k:q.k=='f'||rnd(q)?q.sh.k:'-',n:q.sh.n&&rot(q.g.m,q.sh.n),ax:q.sh.ax&&rot(q.g.m,q.sh.ax),c:q.sh.c&&sub(toW(q.g.m,q.sh.c),q.g.off)})),par=(x,y)=>Math.abs(dot(x,y))>.9995;
+  const lr=v=>`좌우 ${fx(Math.abs(v[0]))} / 앞뒤 ${fx(Math.abs(v[1]))} / 높이 ${fx(Math.abs(v[2]))}`,pp=p[0].k=='p'&&p[1].k=='p',tl=[0,1].findIndex(i=>p[i].k=='e'&&!rnd(p[i])&&p[1-i].k=='f'&&[A,B][1-i].k=='p'&&(z=>Math.max(...z)-Math.min(...z)>.01)(ent(p[i]).flat().map(x=>dot(x,[A,B][1-i].n)))),e=tl<0?p:p.map((q,i)=>i==tl?{...q,k:'p'}:q); // 면과 나란하지 않은 선은 찍은 자리를 점으로 보고 잰다
   const no=pp||cur.h!=st.h;ms.s=no?null:shortest(e[0],e[1]);const s=ms.s,s0=tl<0||no?null:shortest(p[0],p[1]);
   h=s?`거리 <b class="big">${s.ap?'약 ':''}${mm(s.d)}</b> (${e.map((q,i)=>i==tl?'선에서 찍은 자리':KN[q.k]).join(' ↔ ')})<br>${s.d<.005?'서로 닿거나 이어진 곳입니다.':lr(sub(s.p[1],s.p[0]))}<br>찍은 두 점 사이 ${mm(len(d))}<br>${lr(d)}`:`두 점 사이 <b class="big">${mm(len(d))}</b><br>${lr(d)}`;
   if(s&&s.d>.005){const F=[0,1].filter(i=>p[i].k=='f'&&[A,B][i].k=='p');if(F.length==1||F.length==2&&par(A.n,B.n)){const i=F[0],n=[A,B][i].n,o=[a,b][i],z=ent(e[1-i]).flat().map(x=>dot(sub(x,o),n)),lo=Math.min(...z.slice(0,9e4)),hi=Math.max(...z.slice(0,9e4)),g=lo>0?lo:hi<0?-hi:0;if(g>.005&&Math.abs(g-s.d)>.005)h+=`<br>면에서 수직으로 <b>${mm(g)}</b>`}}
@@ -517,7 +517,7 @@ function marks(){let h='';if(ly>=0&&LY[ly].k!='부품'){const g=G[LY[ly].ids[0]]
   const rt=x>W-190;h+=`<text x="${x+(rt?-14:14)}" y="${y<40?y+26:y-14}" text-anchor="${rt?'end':'start'}" font-size="14" font-weight="700" fill="#0b6be0" stroke="#fff" stroke-width="4" paint-order="stroke">${what(v)}</text>`}
  if(h)sv.insertAdjacentHTML('beforeend',h)}
 
-$('ms').onchange=()=>{ms.on=$('ms').checked;ms.v=ms.m=null;if(ms.on){sel=ly=-1;cap()}mout()};$('mc').onclick=()=>{ms.p=[];mout()};
+const mset=on=>{ms.on=on;ms.v=ms.m=null;$('ms').textContent=on?'측정 취소':'치수 재기';$('ms').setAttribute('aria-pressed',on);mout()};$('ms').onclick=()=>{ms.p=[];if(!ms.on){sel=ly=-1;cap()}mset(!ms.on)};$('mc').onclick=()=>{ms.p=[];mset(false)}; // 한 번 누르면 한 번만 잰다. 두 자리를 찍으면 저절로 끝난다
 const pts=new Map(),zoomAt=(x,y,k,dx,dy)=>{const z=clamp(zoom*k,.3,20),f=z/zoom;x-=W/2+CO[0];y-=H/2+CO[1];pan=[x-(x-dx-pan[0])*f,y-(y-dy-pan[1])*f];zoom=z;dirty=true};cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{if(!W)return;cv.setPointerCapture(e.pointerId);const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){drag={mv:99,b:0,two:true};return}drag={mv:0,b:e.button,i:pick(x,y),up:Math.cos(pit)<0?-1:1}};
 cv.onpointerleave=()=>{if(ms.v||ms.m){ms.v=ms.m=null;dirty=true}};
@@ -526,7 +526,7 @@ cv.onpointermove=e=>{if(ms.on&&!pts.size){const b=cv.getBoundingClientRect();ms.
   zoomAt((e.clientX+q[0])/2-c.left,(e.clientY+q[1])/2-c.top,d1/Math.max(d0,1),dx/2,dy/2)}pts.set(e.pointerId,[e.clientX,e.clientY]);drag.mv+=Math.abs(dx)+Math.abs(dy);if(drag.mv>=5)ms.v=ms.m=null;dirty=true;if(pts.size>1||drag.two)return;
  if(drag.b==2||drag.b==1){pan[0]+=dx;pan[1]+=dy}
  else{yaw=ty=yaw-dx*.008*drag.up;pit=tp=pit+dy*.008}};
-cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(drag&&drag.mv<5&&drag.b==0){if(ms.on){const b=cv.getBoundingClientRect(),q=hit(e.clientX-b.left,e.clientY-b.top);if(q){if(ms.p.length>1)ms.p=[];ms.p.push(q);mout()}}else{const b=cv.getBoundingClientRect();choose(drag.i,e.clientX-b.left,e.clientY-b.top)}}if(!pts.size)drag=null;dirty=true};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(drag&&drag.mv<5&&drag.b==0){if(ms.on){const b=cv.getBoundingClientRect(),q=hit(e.clientX-b.left,e.clientY-b.top);if(q){ms.p.push(q);ms.p.length>1?mset(false):mout()}}else{const b=cv.getBoundingClientRect();choose(drag.i,e.clientX-b.left,e.clientY-b.top)}}if(!pts.size)drag=null;dirty=true};
 cv.addEventListener('wheel',e=>{e.preventDefault();const b=cv.getBoundingClientRect();zoomAt(e.clientX-b.left,e.clientY-b.top,Math.exp(-e.deltaY*.0012),0,0)},{passive:false});
 window.__v={LY,setly,ly:()=>ly,cur,netAt,nets:()=>nets,choose,shortest,mout,cam:()=>({zoom,pan,yaw,pit}),G,st,S,go,cut,cutui,ms,hit,s2,toW};cap();requestAnimationFrame(frame)})().catch(e=>{document.getElementById('ct').textContent='3D를 불러오지 못했습니다';document.getElementById('cd').textContent=String(e)});
 </script></body></html>
