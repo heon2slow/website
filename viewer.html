@@ -31,11 +31,11 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 <div id="view"><canvas id="c"></canvas><svg id="s"></svg><div id="tags"></div><div id="cap"><b id="ct">불러오는 중</b><button id="ci" aria-expanded="false" aria-controls="cd" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="5.2" r="1.1" fill="currentColor"/></svg></button><div id="cd"></div></div></div>
 <aside>
 <a class="home" id="home" href="index.html">← 첫 화면으로</a>
+<div class="row"><button id="reset">모두 처음 상태로</button></div>
 <h2 id="hgt">덮개 여닫기<span id="vH"></span></h2>
 <input type="range" id="hg" aria-label="덮개 여는 각도" min="0" max="125" step="1" value="0">
 <h2>전체 펼치기<label class="tg"><input type="checkbox" id="ex">펼쳐보기</label></h2>
 <input type="range" id="all" aria-label="전체 펼치기" min="0" max="2" step="0.01" value="0" disabled>
-<div class="row"><button id="reset">모두 처음 상태로</button></div>
 <div id="lyb" hidden><h2 class="ln">레이어</h2><p class="hint">이름을 누르면 숨기기와 투명도가 펼쳐집니다.</p><div id="lyl"></div></div>
 <div id="lpn" hidden><div class="row"><button id="lhd">숨기기</button><button id="lon">이것만 보기</button><button id="lsh">모두 보이기</button></div><label id="lopl">투명도<span id="vL"></span></label><div class="row" id="lop" role="group" aria-labelledby="lopl"><button data-lo="0" aria-pressed="false">0%</button><button data-lo="20" aria-pressed="false">20%</button><button data-lo="40" aria-pressed="false">40%</button><button data-lo="60" aria-pressed="false">60%</button><button data-lo="80" aria-pressed="false">80%</button><button data-lo="100" aria-pressed="false">100%</button></div></div>
 <div id="cutb"><h2 class="ln">절단면<label class="tg"><input type="checkbox" id="cc">절단해보기</label></h2>
@@ -160,13 +160,14 @@ function cam(){const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;co
  V=new Float32Array([R[0]*sx,Up[0]*syy,-E3[0]*2/D,0,R[1]*sx,Up[1]*syy,-E3[1]*2/D,0,R[2]*sx,Up[2]*syy,-E3[2]*2/D,0,-ox*sx,-oy*syy,c[2]*2/D,1]);V.px=px}
 function draw(ids,thru){gl.bindFramebuffer(gl.FRAMEBUFFER,ids?fb:null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...(ids?[0,0,0,0]:[.933,.945,.957,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.uniform2f(U.scr,cv.width,cv.height);gl.uniform2f(U.nud,0,0);gl.uniform1f(U.grow,0);gl.uniformMatrix4fv(U.V,false,V);gl.uniform3fv(U.lo,M.lo);gl.uniform3fv(U.sz,M.hi.map((x,i)=>x-M.lo[i]));gl.uniform3fv(U.eye,E3);gl.uniform1i(U.pal,0);gl.uniform4fv(U.clip,cv3());gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx);
  const rt=devicePixelRatio||1,nu=rt>=1.8&&V.px<.6?[[0,0],[1,0],[0,1]]:[[0,0]]; // 휴대폰처럼 촘촘한 화면에서는 선이 너무 가늘어 겹쳐 그린다
- const put=g=>{gl.uniformMatrix4fv(U.M,false,g.m);gl.uniform3fv(U.off,g.off)},tri=g=>gl.drawElements(gl.TRIANGLES,g.i[1],gl.UNSIGNED_INT,g.i[0]*4);
+ const put=g=>{gl.uniformMatrix4fv(U.M,false,g.m);gl.uniform3fv(U.off,g.off)},gw=g=>!ids&&g.al==1&&g.w||0,tri=g=>gl.drawElements(gl.TRIANGLES,g.i[1]-gw(g),gl.UNSIGNED_INT,g.i[0]*4); // gw: 불투명한 부품 안에서 유리로 그릴 부분(묶음 맨 뒤)
  const body=L=>{gl.bindVertexArray(va);gl.uniform1f(U.bias,0);for(const g of L){const i=G.indexOf(g);put(g);gl.uniform4f(U.flat_,(i+1)/255,0,0,ids?1:0);gl.uniform1f(U.hi,lit(i)?g.ly?1.45:1:0);gl.uniform1f(U.al,ids?1:g.al);tri(g)}};
  const hull=L=>{gl.bindVertexArray(va);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(U.flat_,.17,.2,.24,1);gl.uniform1f(U.bias,-.00005);
-  for(const g of L){if(g.f)continue;put(g);gl.uniform1f(U.al,ink(g));for(const b of g.s){const t=g.wire?1.1:Math.min(b[6]-b[3],b[7]-b[4],b[8]-b[5]);gl.uniform1f(U.grow,rt*clamp(t/V.px*.3,.12,1.1));gl.drawElements(gl.TRIANGLES,b[1],gl.UNSIGNED_INT,b[0]*4)}}gl.disable(gl.CULL_FACE);gl.uniform1f(U.grow,0);gl.uniform1f(U.bias,0)};
+  for(const g of L){if(g.f)continue;put(g);gl.uniform1f(U.al,ink(g));for(const b of g.s){if(gw(g)&&b[0]>=g.i[0]+g.i[1]-g.w)continue;const t=g.wire?1.1:Math.min(b[6]-b[3],b[7]-b[4],b[8]-b[5]);gl.uniform1f(U.grow,rt*clamp(t/V.px*.3,.12,1.1));gl.drawElements(gl.TRIANGLES,b[1],gl.UNSIGNED_INT,b[0]*4)}}gl.disable(gl.CULL_FACE);gl.uniform1f(U.grow,0);gl.uniform1f(U.bias,0)};
  const line=L=>{gl.bindVertexArray(ea);gl.uniform1f(U.bias,.0004);gl.uniform4f(U.flat_,.17,.2,.24,1);for(const g of L){if(!g.e[1])continue;put(g);gl.uniform1f(U.al,ink(g));for(const q of nu){gl.uniform2f(U.nud,...q);gl.drawElements(gl.LINES,g.e[1],gl.UNSIGNED_INT,g.e[0]*4)}}gl.uniform2f(U.nud,0,0);gl.uniform1f(U.bias,0)};
+ const glass=L=>{L=L.filter(gw);if(!L.length)return;gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.bindVertexArray(va);gl.uniform4f(U.flat_,0,0,0,0);gl.uniform1f(U.al,.1);for(const g of L){put(g);gl.uniform1f(U.hi,lit(G.indexOf(g))?1:0);gl.drawElements(gl.TRIANGLES,g.w,gl.UNSIGNED_INT,(g.i[0]+g.i[1]-g.w)*4)}gl.disable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND)};
  const on=G.filter(g=>g.vis),A=on.filter(g=>g.al==1);if(ids){body(thru?on:A);return}
- body(A);hull(A);caps(A);line(A);
+ body(A);hull(A);caps(A);line(A);glass(A);
  // 투명한 부품: 불투명한 것을 다 그린 뒤 먼 것부터. 깊이를 먼저 써서 한 부품 안의 앞면만 비치게 한다
  const T=on.filter(g=>g.al<1);if(!T.length)return;const nr=g=>{let z=-1e9;for(let q=0;q<8;q++){const w=toW(g.m,[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],q&4?g.hi[2]:g.lo[2]]);z=Math.max(z,dot(w,E3))}return z};
  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.LEQUAL);
@@ -201,7 +202,7 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 [/^바닥판/,"케이스 아래쪽을 막는 판입니다."],
 [/^2_베이스부_키패드보드/,"키 19개가 눌렸는지 읽는 회로판입니다. 읽은 신호를 케이블로 콘트롤 보드에 보냅니다."],
 [/^스태빌라이저/,"두 칸짜리 Enter 키가 기울지 않게 잡아 주는 부품입니다. 양쪽 기둥이 철사로 이어져 있어, 키의 끝을 눌러도 전체가 고르게 내려갑니다."],
-[/^3-1_키스위치/,"누르면 전기가 이어지는 스위치입니다. 손끝에 느껴지는 누름감이 여기에서 나오며, 보드의 소켓에 꽂혀 있어 바꿔 끼울 수 있습니다."],
+[/^3-1_키스위치/,"누르면 전기가 이어지는 스위치입니다. 손끝에 느껴지는 누름감이 여기에서 나오며, 보드의 소켓에 꽂혀 있어 바꿔 끼울 수 있습니다. 윗면의 투명한 창으로 아래 LED 빛이 올라옵니다."],
 [/^3-2_키패드보드나사/,"키패드 보드를 윗판 아랫면에 고정합니다. 키를 누를 때 보드가 밀려 내려가지 않게 합니다."],
 [/^키캡_본체/,"키 스위치의 십자 축에 끼우는 투명한 몸체입니다. LED 빛이 옆면으로 비칩니다. 윗부분 둘레의 작은 돌기에 키캡 윗면이 걸립니다."],
 [/^키캡_윗면/,"손가락이 닿고 글자가 있는 불투명한 뚜껑입니다. 본체 위에서 눌러 끼우면 안쪽 홈이 본체의 작은 돌기에 걸립니다."],
@@ -271,7 +272,7 @@ const PSV=66,PS72=[[/^스태빌라이저/,"2u 스태빌라이저 (체리식, 윗
 [/^3-1_/,"CHERRY MX2A-E1NA (MX Blue RGB, 투명 윗몸통)","19개, 딸깍 소리가 나는 방식, 누르는 힘 50 cN, 눌리는 깊이 4.0 mm, 2.2 mm에서 입력"],
 [/^키패드케이블/,"JST PH 12핀 케이블 (양쪽 PHR-12)","2.0 mm 간격, 1번끼리 이어지는 일자형, 길이 100 mm 예정. 11번 LED 신호, 12번 LED 5 V"]],PS71=[[/^1-1_윗판|^1-2_바닥통|^1-3_배터리받침$|^볼륨받침|^1-5_|^1-6_|^5-1_|^5-2_|^1-9_|^배터리뚜껑/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 오일 후처리"],
 [/^6-5_힌지핀/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 속이 빈 축. 바깥지름 9.9, 구멍 6.8, M3 x 8 나사로 고정"],
-[/^볼륨손잡이/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 지름 22, 두께 10"],
+[/^볼륨손잡이/,"3D 프린터 출력 (업체 주문 예정)","검은색 불투명 재질(종류 미정), 지름 22, 두께 10"],
 [/^5-3_/,"M3 황동 인서트 너트","9개, 길이 4, 바깥지름 5, 박히는 부분 지름 4.5"],
 [/^힌지핀나사/,"M3 x 8 둥근머리 볼트 (ISO 7380)","1개, 머리 지름 5.7"],
 [/^힌지부시_왼쪽/,"igus GFM-1012-06","안지름 10, 바깥지름 12, 길이 6, 테두리 지름 18"],
@@ -367,7 +368,7 @@ $('hide').onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].hid=true);sel=
 $('hideg').onclick=()=>{const b=G[sel].b;G.forEach(g=>{if(g.b==b)g.hid=true});sel=-1;cap()};
 $('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i));cap()};
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=g.a0);cap()};
-const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|볼륨손잡이|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.4);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 60%로
+const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;$('clx').onclick=()=>{CLR.forEach(g=>g.al=.2);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분을 한 번에 투명도 80%로
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
 $('reset').onclick=()=>{leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0});exui(false);if(ms.on){$('ms').checked=false;$('ms').onchange()}cut.ax=-1;cutui();cap()};
