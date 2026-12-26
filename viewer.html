@@ -39,6 +39,7 @@ label.rl{display:flex;gap:8px;align-items:center;min-height:32px;margin:0;font-s
 <div class="row"><button id="reset">모두 처음 상태로</button></div>
 <h2 id="hgt">덮개 여닫기<span id="vH"></span></h2>
 <input type="range" id="hg" aria-label="덮개 여는 각도" min="0" max="125" step="1" value="0">
+<label class="rl" id="anl" hidden><input type="checkbox" id="anx"><span>안테나를 보관한 모습</span></label>
 <div id="ldb" hidden><h2>뒤 뚜껑 여닫기<span id="vD"></span></h2><input type="range" id="ld" aria-label="뒤 뚜껑을 연 각도" min="0" step="1" value="0"></div>
 <div id="svb" hidden><h2>서보 돌리기<span id="vS"></span></h2><input type="range" id="sg" aria-label="서보 각도" step="1" value="0"><div class="row"><button id="sdn">표적 눕히기</button><button id="sup">표적 세우기</button></div></div>
 <div id="swb" hidden><h2>리미트 스위치<span id="vW" class="sw"></span></h2><div class="row"><button id="swv" aria-pressed="false">스위치 눌림 보기</button></div><p class="hint">표적이 넘어지면 경첩이 눌림판을 눌러 ON이 됩니다. 바뀌는 시점은 모델 기준이며 실제 동작점은 미확인입니다.</p></div>
@@ -105,7 +106,7 @@ const va=mkvao(new Uint32Array(buf,M.nv*12,M.ni)),ea=mkvao(new Uint32Array(buf,M
 const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB32F,M.pal.length,1,0,gl.RGB,gl.FLOAT,new Float32Array(M.pal.flat()));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
 const fb=gl.createFramebuffer(),ft=gl.createTexture(),fd=gl.createRenderbuffer();
 
-const nm=k=>({'1-4_볼륨받침_손잡이':'볼륨 받침·손잡이','2_베이스부_키패드보드':'키패드 보드','키패드케이블_PH10핀':'키패드 케이블','키패드케이블_PH12핀':'키패드 케이블','화면케이블_덮개구간':'화면 케이블','화면케이블_몸체구간':'화면 케이블','화면_MSP4021':'화면','배터리뚜껑':'배터리 뚜껑','4-4-4_배터리배선':'배터리 배선','4-7-1_스피커전선':'스피커 전선','4-7-2_볼륨전선':'볼륨 전선','4-7-3_전원스위치전선':'전원 스위치 전선','4-7-4_잔량표시전선':'잔량 표시 전선','3-1_키스위치':'키 스위치','3-2_키패드보드나사':'키패드 보드 나사','4-2-1_보드나사':'콘트롤 보드 나사','4-2-3_안테나너트':'안테나 단자 너트','1-2_바닥통':'바닥 통','1-3_배터리받침':'배터리 받침','1-7_인서트너트_윗판':'윗판 인서트 너트','1-8_인서트너트_바닥통':'바닥 통 인서트 너트','5-3_인서트너트_덮개':'덮개 인서트 너트','1-5_스피커누름판':'스피커 누름판','1-6_힌지덮개':'힌지 덮개','4-3-1_잔량표시':'배터리 잔량 표시','4-3-4_전원스위치':'전원 스위치','4-2-2_모듈':'모듈 5개','4-3-2_볼륨':'볼륨','4-3-3_스피커':'스피커','4-4-2_접점':'배터리 접점','4-4-3_배터리받침나사':'배터리 받침 나사','4-5-1_힌지부시':'힌지 부시','4-5-2_앞자석':'앞 자석','4-5-3_고무발':'고무발','4-5-4_케이스나사':'케이스 나사','5-1_덮개앞판':'덮개 앞판','5-2_덮개뒤판':'덮개 뒤판','6-1_명판_장식':'명판·장식','6-2_덮개자석':'덮개 자석','6-3_힌지볼트_고무와셔':'힌지 볼트·고무 와셔','6-5_힌지핀':'힌지 핀','6-4_덮개나사':'덮개 나사'}[k]||(/^4-1_콘트롤보드/.test(k)?'콘트롤 보드':0)||k.replace(/^[\d-]+_/,'').replace(/_/g,' '));
+const nm=k=>({'1-4_볼륨받침_손잡이':'볼륨 받침·손잡이','2_베이스부_키패드보드':'키패드 보드','키패드케이블_PH10핀':'키패드 케이블','키패드케이블_PH12핀':'키패드 케이블','화면케이블_덮개구간':'화면 케이블','화면케이블_몸체구간':'화면 케이블','화면_MSP4021':'화면','배터리뚜껑':'배터리 뚜껑','4-4-4_배터리배선':'배터리 배선','4-7-1_스피커전선':'스피커 전선','4-7-2_볼륨전선':'볼륨 전선','4-7-3_전원스위치전선':'전원 스위치 전선','4-7-4_잔량표시전선':'잔량 표시 전선','3-1_키스위치':'키 스위치','3-2_키패드보드나사':'키패드 보드 나사','4-2-1_보드나사':'콘트롤 보드 나사','1-10_안테나받침':'안테나 받침','1-11_안테나뚜껑':'안테나 뚜껑','안테나뚜껑_부속':'안테나 뚜껑 고무 링·스펀지','안테나받침나사':'안테나 받침 나사','안테나_보관':'안테나 (보관)','4-2-3_안테나너트':'안테나 단자 너트','1-2_바닥통':'바닥 통','1-3_배터리받침':'배터리 받침','1-7_인서트너트_윗판':'윗판 인서트 너트','1-8_인서트너트_바닥통':'바닥 통 인서트 너트','5-3_인서트너트_덮개':'덮개 인서트 너트','1-5_스피커누름판':'스피커 누름판','1-6_힌지덮개':'힌지 덮개','4-3-1_잔량표시':'배터리 잔량 표시','4-3-4_전원스위치':'전원 스위치','4-2-2_모듈':'모듈 5개','4-3-2_볼륨':'볼륨','4-3-3_스피커':'스피커','4-4-2_접점':'배터리 접점','4-4-3_배터리받침나사':'배터리 받침 나사','4-5-1_힌지부시':'힌지 부시','4-5-2_앞자석':'앞 자석','4-5-3_고무발':'고무발','4-5-4_케이스나사':'케이스 나사','5-1_덮개앞판':'덮개 앞판','5-2_덮개뒤판':'덮개 뒤판','6-1_명판_장식':'명판·장식','6-2_덮개자석':'덮개 자석','6-3_힌지볼트_고무와셔':'힌지 볼트·고무 와셔','6-5_힌지핀':'힌지 핀','6-4_덮개나사':'덮개 나사'}[k]||(/^4-1_콘트롤보드/.test(k)?'콘트롤 보드':0)||k.replace(/^[\d-]+_/,'').replace(/_/g,' '));
 const ix={};G.forEach((g,i)=>{ix[g.k]=i;g.name=g.nm||nm(g.k);g.first=M.g.find(x=>x.pa==g.pa)==g;g.one=TG&&g.b!='B'&&M.g.some(x=>x.b=='B'&&x.pa==g.pa);g.hid=false;g.a0??=1;g.al=g.a0;g.wire=/케이블_PH|케이블_(덮개|몸체)|전선|배선/.test(g.k);g.main=['1-1_윗판','1-2_바닥통','5-1_덮개앞판'].includes(g.k);g.outer=g.o.some(x=>x);const d=g.n.some(x=>x)?g.n:g.outer?g.o:[0,0,1];const l=Math.hypot(...d);g.ax=g.k=='1-2_바닥통'?[0,0,-1]:d.map(x=>x/l);});
 const LY=[]; // 보드의 레이어(위에서 아래로). ids: 그 레이어에 든 묶음. ly: 고른 레이어 번호
 if(BD){G.forEach((g,i)=>{if(g.ly)LY.push({nm:g.name,ids:[i],z:g.n[2],k:g.k.replace(/\d/,'')})});const P=[1,-1].map(s=>G.map((g,i)=>i).filter(i=>!G[i].ly&&G[i].n[2]*s>0)).filter(a=>a.length);P.forEach(ids=>LY.push({nm:(P.length>1?(G[ids[0]].n[2]>0?'윗면 ':'아랫면 '):'')+'실장 부품',ids,z:G[ids[0]].n[2]*1.01,k:'부품'}));LY.sort((a,b)=>b.z-a.z)}
@@ -122,9 +123,10 @@ const st={s:0,B:0,T:0,L:0,h:0,r:0,l:0},cur={...st};let nets=[],step=-1,tw=1,sel=
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ease=t=>t*t*(3-2*t);
 const when=k=>S.findIndex(s=>s[2].includes(k));const iLid=S.findIndex(s=>s[6]=='lid'),iTop=S.findIndex(s=>s[6]=='top');
 const walk=(P,p)=>{if(!P||!p)return[0,0,0,0];const A=[[0,0,0,0],...P.map(q=>[...q,0].slice(0,4))],L=A.slice(1).map((q,i)=>Math.hypot(q[0]-A[i][0],q[1]-A[i][1],q[2]-A[i][2])+Math.abs(q[3]-A[i][3])*.4);let t=p*L.reduce((x,y)=>x+y,0);for(let i=0;i<L.length;i++){if(t<=L[i]&&L[i])return A[i].map((x,j)=>x+(A[i+1][j]-x)*t/L[i]);t-=L[i]}return A[A.length-1]}; // 제자리에서 바깥으로 이어지는 길
+let stow=0; // 안테나: 0 단자에 끼운 모습(g.sto 0), 1 케이스 안에 보관한 모습(g.sto 1)
 function place(g){ // 이동량과 표시 여부
- let a=cur.s,b=cur.s,e=cur[g.b],o=cur.s,vis=!g.hid,eB=cur.B,eT=cur.T;
- if(step>=0){const w=when(g.k),p=ease(tw),set=S[step][4];eB=eT=0;vis=w<=step&&set.includes(g.b)&&!g.hid;
+ let a=cur.s,b=cur.s,e=cur[g.b],o=cur.s,vis=!g.hid&&(g.sto==null||g.sto==stow),eB=cur.B,eT=cur.T;
+ if(step>=0){const w=when(g.k),p=ease(tw),set=S[step][4];eB=eT=0;vis=w<=step&&set.includes(g.b)&&!g.hid&&!g.sto;
   b=step<iLid?1:step==iLid?1-p:0;a=step<iTop?1:step==iTop?1-p:0;if(!set.includes('B')&&g.b!='B')a=0;
   e=o=w==step?1-p:0;if(g.main&&w==step)e=0;
   const X=S[step][7],mv=X.mv&&X.mv.includes(g.k);if(X.only)vis=vis&&X.only.includes(g.k);
@@ -226,6 +228,10 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 [/^1-8_인서트너트/,"플라스틱에 박는 황동 나사산입니다. 콘트롤 보드와 배터리 받침의 나사를 여러 번 풀고 조여도 나사 구멍이 망가지지 않게 합니다."],
 [/^5-3_인서트너트/,"플라스틱에 박는 황동 나사산입니다. 화면과 덮개 뒤판의 나사를 여러 번 풀고 조여도 나사 구멍이 망가지지 않게 합니다."],
 [/^1-9_USB받침대/,"충전용 USB-C 소켓을 뒷벽에 대고 눌러 고정합니다. 플러그를 꽂고 뺄 때의 힘을 전선 대신 받아 줍니다."],
+[/^1-10_안테나받침/,"보관하는 안테나를 받치는 홈입니다. 안테나가 케이블이나 회로판 부품에 닿지 않고 제자리로 들어가게 이끕니다."],
+[/^1-11_안테나뚜껑/,"안테나를 넣고 빼는 구멍의 뚜껑입니다. 가운데 홈에 동전을 넣고 90도 돌리면 열립니다. 안쪽 고무 링이 헐거워지지 않게 잡아 줍니다."],
+[/^안테나뚜껑_부속/,"뚜껑과 벽 사이에 눌려 뚜껑이 저절로 돌지 않게 하는 고무 링과, 안테나가 덜그럭거리지 않게 누르는 스펀지입니다."],
+[/^안테나_보관/,"쓰지 않을 때 뺀 안테나를 넣어 둔 모습입니다. 무선을 쓸 때는 꺼내서 뒤쪽 단자에 끼웁니다."],
 [/^바닥판/,"케이스 아래쪽을 막는 판입니다."],
 [/^2_베이스부_키패드보드/,"키 19개가 눌렸는지 읽는 회로판입니다. 읽은 신호를 케이블로 콘트롤 보드에 보냅니다."],
 [/^스태빌라이저/,"두 칸짜리 Enter 키가 기울지 않게 잡아 주는 부품입니다. 양쪽 기둥이 철사로 이어져 있어, 키의 끝을 눌러도 전체가 고르게 내려갑니다."],
@@ -291,7 +297,11 @@ const PW=[[/^1-1_윗판/,"키보드 쪽 윗몸통입니다. 키, 스피커, 볼�
 [/^화면(_MSP4021)?$/,"입력한 숫자와 계산 결과를 보여 주는 화면입니다."]],OLD=['본체','바닥 덮개','키패드 쪽 몸체','화면 쪽 몸체','뒤판, 받침판','배터리 홀더','힌지 마개'], // OLD: 구조가 달랐던 초기 판의 부품. 설명을 붙이지 않는다
  what_=g=>BD||TG?(M.why||{})[g.k]||'':OLD.includes(g.name)?'':(PW.find(w=>w[0].test(g.k))||[0,''])[1]+(g.k=='5-1_덮개앞판'&&+VN.slice(1)>=66?' 앞쪽 손잡이는 몸통의 턱에 걸려 닫은 덮개를 잡아 줍니다.':'')+(/^1-2_바닥통/.test(g.k)&&+VN.slice(1)>=73?' 양옆 뒤쪽의 세로 홈은 안의 열을 내보내는 통풍구입니다.':'')+(+VN.slice(1)>=72?g.k=='키캡'?' 비치는 재질이라 아래 LED 빛이 올라옵니다.':/^2_베이스부/.test(g.k)?' 키마다 하나씩 붙은 LED가 키를 아래에서 비춥니다.':/^키패드케이블/.test(g.k)?' LED로 가는 신호와 5 V도 함께 지나갑니다.':'':'');
 // 모델명과 사양 [묶음, 모델, 사양]. 부품표가 바뀌면 같이 고친다. 부품이 달랐던 옛 판(PSV 앞)에는 보이지 않는다. 보드 부품은 M.spec
-const PSV=66,PS72=[[/^스태빌라이저/,"2u 스태빌라이저 (체리식, 윗판에 끼우는 형, 제품 미정)","Enter용 1개, 축 간격 23.876 mm (가운데에서 11.938씩). 모양은 대표 형상"],
+const PSV=66,PS75=[[/^1-10_|^1-11_안테나뚜껑$/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 오일 후처리"],
+[/^안테나뚜껑_부속/,"고무 링 14 x 1.5와 스펀지 원판","링 안지름 14, 굵기 1.5. 스펀지 지름 10, 두께 3 안팎"],
+[/^안테나_보관/,"2.4 GHz SMA 안테나","무선 모듈에 딸린 것 사용. 모델은 길이 108, 가장 굵은 곳 지름 10. 실물 길이 미확인"],
+[/^화면케이블_커넥터/,"JST PH 14핀 플러그 (PHR-14), 접점 SPH-004T-P0.5S","14핀, 2.0 mm 간격, 32AWG 전선을 그대로 압착"],
+[/^1-8_/,"M3 황동 인서트 너트","10개, 길이 4, 바깥지름 5, 박히는 부분 지름 4.5"]],PS72=[[/^스태빌라이저/,"2u 스태빌라이저 (체리식, 윗판에 끼우는 형, 제품 미정)","Enter용 1개, 축 간격 23.876 mm (가운데에서 11.938씩). 모양은 대표 형상"],
 [/^키캡_본체/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용"],
 [/^키캡_윗면/,"3D 프린터 출력 (불투명 재질, 미정)","1칸 키 18개와 세로 2칸 Enter 1개. 가운데 두께 1.2, 옆 끼움 틈 0.05, 걸림 돌기 0.12"],
 [/^키캡/,"3D 프린터 출력 (업체 주문 예정)","투명 레진 8001, 1칸 키 18개와 세로 2칸 Enter 1개, CHERRY MX 십자 축용. 아래 LED 빛이 비침"],
@@ -356,7 +366,7 @@ const PSV=66,PS72=[[/^스태빌라이저/,"2u 스태빌라이저 (체리식, 윗
 [/^화면케이블/,"PTFE 전선 32AWG","14가닥, 가닥당 270 mm로 잘라 사용"],
 [/^화면나사/,"M3 x 5 둥근머리 볼트 (ISO 7380)","4개"],
 [/^덮개나사/,"M3 x 6 둥근머리 볼트 (ISO 7380)","4개"]],
- spec_=g=>{const s=BD||TG?(M.spec||{})[g.k]:+VN.slice(1)>=PSV&&((+VN.slice(1)>=72&&PS72.find(w=>w[0].test(g.k)))||(+VN.slice(1)>=71&&PS71.find(w=>w[0].test(g.k)))||PS.find(w=>w[0].test(g.k))||[]).slice(1);return s&&s.length?'모델: '+s[0]+'\n사양: '+s[1]+(g.k.startsWith('4-1_')&&+VN.slice(1)>=70?' (납땜 없이 갈아 끼우는 홀더)':'')+'\n':''};
+ spec_=g=>{const s=BD||TG?(M.spec||{})[g.k]:+VN.slice(1)>=PSV&&((+VN.slice(1)>=75&&PS75.find(w=>w[0].test(g.k)))||(+VN.slice(1)>=72&&PS72.find(w=>w[0].test(g.k)))||(+VN.slice(1)>=71&&PS71.find(w=>w[0].test(g.k)))||PS.find(w=>w[0].test(g.k))||[]).slice(1);return s&&s.length?'모델: '+s[0]+'\n사양: '+s[1]+(g.k.startsWith('4-1_')&&+VN.slice(1)>=70?' (납땜 없이 갈아 끼우는 홀더)':'')+'\n':''};
 let note=false,noteK=''; // 고른 부품·배선·레이어의 설명은 버튼을 눌러야 상자로 펼친다. 다른 것을 고르면 다시 접힌다
 function noteui(d){const on=nets.find(n=>n.on)||nets[0],fold=!!d&&!(step>=0&&sel<0)&&(sel>=0||ly>=0||(BD&&nets.length>0)),k=[sel,ly,BD&&on?on.n:''].join('|');if(k!=noteK){noteK=k;note=false}
  const c=$('cd');$('ci').hidden=!fold;$('ci').setAttribute('aria-expanded',fold&&note);$('ci').title=note?'설명 닫기':'설명 보기';$('ci').setAttribute('aria-label',$('ci').title);$('cap').classList.toggle('i',fold);c.classList.toggle('box',fold);c.hidden=fold&&!note;if(!fold){c.textContent=d;return}
@@ -649,12 +659,13 @@ $('hide').onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].hid=true);sel=
 $('hideg').onclick=()=>{const u=g=>g.one?'B':g.b,b=u(G[sel]);G.forEach(g=>{if(u(g)==b)g.hid=true});sel=-1;cap()};
 $('only').onclick=()=>{const m=mates(sel);G.forEach((g,i)=>g.hid=!m.includes(i));cap()};
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(sel<0)return;mates(sel).forEach(i=>G[i].al=1-b.dataset.o/100);cap()});$('opx').onclick=()=>{G.forEach(g=>g.al=g.a0);cap()};
-const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;let clear;const clr=on=>{clear=on;if(!BD)CLR.forEach(g=>g.al=g.a0=on?.2:1);$('clx').checked=on};clr(true);$('clx').onchange=e=>{clr(e.target.checked);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분은 처음부터 투명도 80%. 체크박스로 한 번에 불투명과 오간다
+const CLR=G.filter(g=>/^(1-1_윗판|1-2_바닥통|1-3_배터리받침|1-4_볼륨받침|볼륨받침|1-5_스피커누름판|1-6_힌지덮개|1-9_USB받침대|1-10_안테나받침|1-11_안테나뚜껑|5-1_덮개앞판|5-2_덮개뒤판|배터리뚜껑|6-5_힌지핀|키캡_본체|키캡$)/.test(g.k));$('clr').hidden=BD||!CLR.length;let clear;const clr=on=>{clear=on;if(!BD)CLR.forEach(g=>g.al=g.a0=on?.2:1);$('clx').checked=on};clr(true);$('clx').onchange=e=>{clr(e.target.checked);cap()}; // 투명 레진으로 뽑는 케이스 부품과 키캡 투명 부분은 처음부터 투명도 80%. 체크박스로 한 번에 불투명과 오간다
 $('show').onclick=()=>{G.forEach(g=>g.hid=false);cap()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='h'||e.key=='H'||e.key=='ㅗ')ly>=0?$('lhd').click():$('hide').click();if(e.key=='Escape'){if(note){note=false;cap();return}sel=ly=-1;netset([]);if(ms.on)$('ms').click();cap()}});
 if(M.lever){const sw=on=>{swon=swf=on;$('swv').setAttribute('aria-pressed',on);$('swv').textContent=on?'전체 보기로 돌아가기':'스위치 눌림 보기'};SWB.sw=sw;$('swv').onclick=()=>{const on=!swon;leave();exui(false);st.s=st.B=st.T=st.L=0;st.l=0;if(on){aim(Math.PI/2,0);yaw=ty;pit=tp;cset(0);/* 어느 쪽에서 보고 있었든 버튼 한가운데를 자르고 스위치 쪽을 남긴다 */cut.f=1;cut.t[0]=100*(cut.r[1]-(SWB.lo[0]+SWB.hi[0])/2)/(cut.r[1]-cut.r[0]);t2p();cutui()}else{cset(-1);aim(.6,.3)}sw(on);cap()};for(const e of['pointerdown','wheel'])cv.addEventListener(e,()=>swf=false)}
 const rlno=()=>{$('rl').disabled=true;$('rl').checked=false;$('rfl').hidden=true;$('rlh').hidden=false;$('rle').hidden=true;$('view').classList.remove('dk');$('rlh').textContent='이 기기에서는 리얼 렌더링을 쓸 수 없습니다.'},rlset=on=>{if(!RL||$('rl').disabled)return;if(on&&!RL.prep()){RL.on=false;dirty=true;return rlno()}RL.on=on;if(!on)RL.off();$('rl').checked=on;$('rf').disabled=!on;$('rlh').hidden=!on;$('rle').hidden=!on;envui();dirty=true},envui=()=>{$('en').value=RL.env;$('ea').checked=RL.anim;$('view').classList.toggle('dk',RL.on&&RL.dark())};$('rfl').hidden=BD||!G.some(g=>g.a0<1);$('rf').onchange=()=>dirty=true;$('en').onchange=e=>{if(RL){RL.env=+e.target.value;envui();dirty=true}};$('ea').onchange=e=>{if(RL)RL.anim=e.target.checked};RL?rlset(true):rlno();$('rl').onchange=e=>rlset(e.target.checked);
-$('reset').onclick=()=>{if(RL){RL.env=0;RL.anim=true}rlset(true);$('rf').checked=true;back=0;if(M.lever){if(swon)aim(.6,.3);SWB.sw(false)}leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();$('inr').checked=true;clr(true);G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0,r:0,l:0});drv='h';exui(false);if(ms.on)mset(false);cut.ax=-1;cutui();cap()};
+const ANT=G.filter(g=>g.sto!=null),ans=v=>{stow=v;$('anx').checked=!!v;if(sel>=0&&G[sel].sto!=null)sel=-1};$('anl').hidden=!ANT.length;$('anx').onchange=e=>{ans(+e.target.checked);if(stow)leave();cap()};
+$('reset').onclick=()=>{ans(0);if(RL){RL.env=0;RL.anim=true}rlset(true);$('rf').checked=true;back=0;if(M.lever){if(swon)aim(.6,.3);SWB.sw(false)}leave();netset([]);if(BD)aim(...BV);ms.p=[];mout();$('inr').checked=true;clr(true);G.forEach(g=>{g.hid=false;g.al=g.a0});sel=ly=-1;Object.assign(st,{s:0,B:0,T:0,L:0,h:0,r:0,l:0});drv='h';exui(false);if(ms.on)mset(false);cut.ax=-1;cutui();cap()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{aim(...b.dataset.v.split(',').map(Number));hold=null;zoom=1;pan=[0,0];dirty=true});$('lb').onchange=$('inr').onchange=()=>dirty=true;
 function pick(x,y){const r=cv.width/W,p=new Uint8Array(4);for(const thru of[false,true]){draw(true,thru);gl.readPixels(Math.round(x*r),Math.round(cv.height-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[0])break}gl.bindFramebuffer(gl.FRAMEBUFFER,null);dirty=true;return p[0]-1}
 function cutui(){const on=cut.ax>=0;document.querySelectorAll('[data-c]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.c==cut.ax);b.disabled=!on});$('cc').checked=on;const c=$('cp');c.disabled=$('cf').disabled=!on;if(on)c.value=cut.t[cut.ax];$('vC').textContent=on?Math.round(cut.t[cut.ax]*10)/10+'% · '+(cut.f>0?['오른쪽','앞','위']:['왼쪽','뒤','아래'])[cut.ax]+' 끝에서 '+Math.abs(cut.p-cut.r[side()<0?0:1]).toFixed(1)+' mm':'꺼짐';dirty=true}
