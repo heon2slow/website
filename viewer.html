@@ -25,7 +25,7 @@ button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--a
 @media(orientation:landscape) and (max-width:760px){aside{width:min(300px,45%)}}
 @media(max-width:500px){#cap{left:12px;top:8px;right:12px}#cap b{font-size:15px}#cap div{font-size:12px;line-height:1.35}.tag.ly{font-size:11px;padding:3px 7px}}
 @media(max-width:760px) and (orientation:portrait){body{flex-direction:column}aside{width:auto;height:44%;border-left:0;border-top:1px solid var(--line)}}
-label.rl{display:flex;gap:8px;align-items:center;min-height:32px;margin:-6px 0 0;font-size:14px;cursor:pointer}.rl input{width:20px;height:20px;margin:0;accent-color:var(--acc)}#rlh{margin:0 0 6px}#rlh+.home{margin-top:0}
+label.rl{display:flex;gap:8px;align-items:center;min-height:32px;margin:0;font-size:14px;cursor:pointer}.rl input{width:20px;height:20px;margin:0;accent-color:var(--acc)}#rlh{margin:0 0 6px}.home:has(+.rl){margin-bottom:2px}
 #cap{bottom:14px;display:flex;flex-direction:column;align-items:flex-start}
 #ci{position:absolute;right:0;top:-2px;pointer-events:auto;display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;text-shadow:none;box-shadow:0 1px 4px #0003}#ci svg{position:static;width:24px;height:24px}#ci[aria-expanded=true]{background:var(--acc);border-color:var(--acc);color:#fff}#cap.i b#ct{padding-right:50px;min-height:38px}
 #cap #cd.box{pointer-events:auto;min-height:0;max-width:min(30em,100%);align-self:flex-end;margin-top:6px;padding:12px 16px;overflow:auto;overscroll-behavior:contain;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px #0003;text-shadow:none;font-size:15px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;user-select:text}
@@ -33,8 +33,8 @@ label.rl{display:flex;gap:8px;align-items:center;min-height:32px;margin:-6px 0 0
 </style></head><body>
 <div id="view"><canvas id="c"></canvas><svg id="s"></svg><div id="tags"></div><div id="cap"><b id="ct">불러오는 중</b><button id="ci" aria-expanded="false" aria-controls="cd" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="5.2" r="1.1" fill="currentColor"/></svg></button><div id="cd"></div></div></div>
 <aside>
-<label class="rl"><input type="checkbox" id="rl"><b>리얼 렌더링</b></label><p class="hint" id="rlh" hidden>재질과 조명은 표현용입니다.</p>
 <a class="home" id="home" href="index.html">← 첫 화면으로</a>
+<label class="rl"><input type="checkbox" id="rl"><b>리얼 렌더링</b></label><p class="hint" id="rlh" hidden>재질과 조명은 표현용입니다.</p>
 <div class="row"><button id="reset">모두 처음 상태로</button></div>
 <div class="row" id="clr"><button id="clx">투명 부품을 불투명하게 보기</button></div>
 <h2 id="hgt">덮개 여닫기<span id="vH"></span></h2>
@@ -377,15 +377,16 @@ void lum(vec3 P,vec3 n,float wd,out float k,out float d,out float a){k=0.;d=0.;f
   float t=6.2832*fract(g+float(i)*.381966),e=(i<${NK}?3.:wd)/${SM}.*sqrt(fract(h+float(i)*.618034));vec2 o=e*vec2(cos(t),sin(t));s.xy+=o;s.z+=clamp(dot(r.xy,o)/-r.z,-.01,.01);
   float v=any(lessThan(s.xy,vec2(0.)))||any(greaterThan(s.xy,vec2(1.)))?1.:texture(sh,vec4(s.xy,float(i),min(s.z,.9999)));if(i<${NK})k+=nl*v;else{d+=nl*v;w+=nl;}}
  a=w>0.?d/w:.8;k/=${NK}.;d*=2./${NL-NK}.;}`;
+ const ENV=`float bx(vec2 u,vec2 h,float s){vec2 a=smoothstep(h+s,h-s,abs(u));return a.x*a.y;}
+float pan(vec3 d,vec3 c,vec2 h,float s){c=normalize(c);vec3 u=normalize(cross(vec3(0.,0.,1.),c)),v=cross(c,u);float k=dot(d,c);return k<=.02?0.:bx(vec2(dot(d,u),dot(d,v))/k,h,s);}
+vec3 env(vec3 d,float r){float s=mix(.04,.9,r);float b=d.z>0.?mix(.24,.62,d.z):mix(.24,.46,min(1.,-d.z*2.));vec3 c=vec3(b);
+ c+=vec3(1.,.97,.93)*1.9*pan(d,vec3(-.6,.5,.85),vec2(.5,.42),s)*mix(1.,.6,r);c+=vec3(.93,.97,1.)*1.5*pan(d,vec3(1.,.35,.35),vec2(.2,.7),s)*mix(1.,.6,r);c+=vec3(1.)*.9*pan(d,vec3(.1,-.8,.7),vec2(.9,.2),s);return c;}
+`;
  const m=loc(pg(`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in float c;layout(location=2)in vec3 n;uniform mat4 V,M;uniform vec3 lo,sz,off;uniform vec4 clip;uniform highp sampler2D pal,mat;out vec3 N,K,P,Q,Nm;out vec4 T;out float D;
 void main(){Q=lo+p*sz;vec4 w=M*vec4(Q,1.);P=w.xyz;D=dot(clip.xyz,w.xyz-off)-clip.w;gl_Position=V*w;Nm=n;N=mat3(M)*n;ivec2 i=ivec2(int(c+.5),0);K=texelFetch(pal,i,0).rgb;T=texelFetch(mat,i,0);}`,`#version 300 es
 precision highp float;in vec3 N,K,P,Q,Nm;in vec4 T;in float D;precision highp sampler2DArrayShadow;uniform vec3 eye,cs,X,Y;uniform vec4 mt;uniform float Rs,F,hi,al;out vec4 o;${VIS}
-float bx(vec2 u,vec2 h,float s){vec2 a=smoothstep(h+s,h-s,abs(u));return a.x*a.y;}
-float pan(vec3 d,vec3 c,vec2 h,float s){c=normalize(c);vec3 u=normalize(cross(vec3(0.,0.,1.),c)),v=cross(c,u);float k=dot(d,c);return k<=.02?0.:bx(vec2(dot(d,u),dot(d,v))/k,h,s);}
-vec3 env(vec3 d,float r){float s=mix(.04,.9,r);float b=d.z>0.?mix(.24,.62,d.z):mix(.24,.46,min(1.,-d.z*2.));vec3 c=vec3(b);
- c+=vec3(1.,.97,.93)*1.9*pan(d,vec3(-.6,.5,.85),vec2(.5,.42),s)*mix(1.,.6,r);c+=vec3(.93,.97,1.)*1.5*pan(d,vec3(1.,.35,.35),vec2(.2,.7),s)*mix(1.,.6,r);c+=vec3(1.)*.9*pan(d,vec3(.1,-.8,.7),vec2(.9,.2),s);return c;}
-float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+${ENV}float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 n=normalize(N);if(dot(n,eye)<0.)n=-n;vec4 t=mt.x<0.?T:mt;vec3 a=abs(Nm);vec2 u=a.x>.7*length(Nm)?Q.yz:vec2(Q.x,a.z>a.y?Q.y:Q.z);
  float g=0.;if(t.z>0.)for(int i=0;i<2;i++){float f=i==0?2.2:8.;g+=(vn(vec2(u.x*.12*f,u.y*f+500.))-.5)*(1.-smoothstep(.35,1.1,fwidth(u.y*f)));}g*=t.z;
@@ -393,6 +394,21 @@ void main(){vec3 n=normalize(N);if(dot(n,eye)<0.)n=-n;vec4 t=mt.x<0.?T:mt;vec3 a
  float nv=max(dot(n,eye),.001),up=n.z*F,lk,ld,ao;lum(P,n,3.,lk,ld,ao);vec3 E=vec3(.82,.80,.77)*lk+vec3(.50,.52,.54)*ld+.15*(.5-.5*up);float oc=mix(.35,1.,ao);vec3 e=reflect(-eye,n)+.5*(P-cs)/Rs;e=normalize(vec3(dot(e,X),dot(e,Y),e.z*F));
  vec4 q=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;vec2 ab=vec2(-1.04,1.04)*a4+q.zw;
  vec3 sp=env(e,r)*(f0*ab.x+ab.y)*oc;float fa=al<1.?min(1.,al+.5*pow(1.-nv,3.)):1.;o=vec4(dc*E*fa+sp*(al<1.?min(1.,.35+al):1.)+hi*vec3(.0,.03,.12)*fa,fa);}`),'V','M','lo','sz','off','clip','pal','mat','eye','cs','X','Y','mt','Rs','F','hi','al','sh','LM','seed','stx');
+ // 투명 레진: gt 는 보는 방향으로 지나는 살 두께(뒷면 깊이 - 앞면 깊이)를 더하고, gc 는 두꺼울수록 뿌옇게 섞고, gs 는 안팎 모든 면의 비침과 반사를 얹는다
+ const GV=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in float c;layout(location=2)in vec3 n;uniform mat4 V,M;uniform vec3 lo,sz,off;uniform vec4 clip;uniform highp sampler2D pal;out vec3 N,K,P;out float D;
+void main(){vec4 w=M*vec4(lo+p*sz,1.);P=w.xyz;D=dot(clip.xyz,w.xyz-off)-clip.w;gl_Position=V*w;N=mat3(M)*n;K=texelFetch(pal,ivec2(int(c+.5),0),0).rgb;}`;
+ const gt=loc(pg(GV,`#version 300 es
+precision highp float;in vec3 N,K,P;in float D;uniform highp sampler2D dep;uniform vec4 clip;uniform vec3 eye;uniform float sg,dr,hi;out vec4 o;
+void main(){float z=gl_FragCoord.z;if(D>0.){float q=dot(clip.xyz,eye);if(abs(q)<1e-4)discard;z+=D/q/dr;}z=min(z,texelFetch(dep,ivec2(gl_FragCoord.xy),0).r);float t=(gl_FrontFacing?-1.:1.)*(z-.5)*dr*sg;o=vec4(mix(K,vec3(.03,.25,.9),hi*.6)*t,t);}`),'V','M','lo','sz','off','clip','pal','dep','eye','sg','dr','hi');
+ const gc=loc(pg(`#version 300 es
+void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}`,`#version 300 es
+precision highp float;uniform sampler2D A;out vec4 o;void main(){vec4 t=texelFetch(A,ivec2(gl_FragCoord.xy),0);if(t.a<.002)discard;float a=1.-exp(-t.a);o=vec4(clamp(t.rgb/t.a,0.,1.)*.86*a,a);}`),'A');
+ const gs=loc(pg(GV,`#version 300 es
+precision highp float;in vec3 N,K,P;in float D;uniform vec3 eye,cs,X,Y,L;uniform float Rs,F,hi,al;out vec4 o;${ENV}
+void main(){if(D>0.)discard;vec3 n=normalize(N);float b=1.;if(dot(n,eye)<0.){n=-n;b=.55;}float nv=max(dot(n,eye),0.),up=n.z*F,f=.04+.96*pow(1.-nv,5.);
+ vec3 e=reflect(-eye,n)+.5*(P-cs)/Rs;e=normalize(vec3(dot(e,X),dot(e,Y),e.z*F));vec3 E=vec3(.82,.80,.77)*max(dot(n,L),0.)+vec3(.50,.52,.54)*(.5+.5*up)+.06;
+ float a=al*.32,q=(f*.75+.09*pow(1.-nv,2.))*b;o=vec4(mix(K,vec3(.03,.25,.9),hi*.6)*E*a+env(e,.12)*f*b,min(1.,a+q));}`),'V','M','lo','sz','off','clip','pal','eye','cs','X','Y','L','Rs','F','hi','al');
  const s=loc(pg(`#version 300 es
 layout(location=0)in vec3 p;uniform mat4 LM,M;uniform vec3 lo,sz,off;uniform vec4 clip;out float D;void main(){vec4 w=M*vec4(lo+p*sz,1.);D=dot(clip.xyz,w.xyz-off)-clip.w;gl_Position=LM*w;}`,`#version 300 es
 precision highp float;in float D;void main(){if(D>0.)discard;}`),'LM','M','lo','sz','off','clip');
@@ -417,11 +433,11 @@ precision highp float;uniform sampler2D A,B;uniform float w;out vec4 o;void main
  for(const g of G)g.mt=/^(뒷판|스위치 고정부)$/.test(g.k)?[0,.62,0,0]:/^표적판$/.test(g.k)?[.35,.46,.6,0]:/고무/.test(g.k)?[0,.85,0,0]:/^막/.test(g.k)?[0,.3,0,0]:/^글자/.test(g.k)?[0,.6,0,0]:/^기판/.test(g.k)?[0,.55,0,0]:/케이블|전선|배선_|배터리배선/.test(g.k)?[0,.5,0,0]:[-1,0,0,0];
  const st_=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,st_);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.DEPTH_COMPONENT16,SM,SM,NL);for(const[k,x]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,x);
  const sf=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,sf);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,st_,0,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tx);
- P={m,s,f,b,a,t,mx,st:st_,sf,w:0,h:0,o:[]}};
+ P={m,s,f,b,a,t,gt,gc,gs,mx,st:st_,sf,w:0,h:0,o:[]}};
  const size=()=>{const w=cv.width,h=cv.height;if(P.w==w&&P.h==h)return;P.w=w;P.h=h;for(const[d,x]of P.o)gl[d](x);P.o=[];gl.activeTexture(gl.TEXTURE0);
   const tex=f=>{const x=gl.createTexture();P.o.push(['deleteTexture',x]);gl.bindTexture(gl.TEXTURE_2D,x);gl.texStorage2D(gl.TEXTURE_2D,1,f,w,h);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);return x},rb=(n,f)=>{const x=gl.createRenderbuffer();P.o.push(['deleteRenderbuffer',x]);gl.bindRenderbuffer(gl.RENDERBUFFER,x);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,f,w,h);return x};
   const fbo=(c,d)=>{const x=gl.createFramebuffer();P.o.push(['deleteFramebuffer',x]);gl.bindFramebuffer(gl.FRAMEBUFFER,x);if(c.r)gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c.r);else gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.t,0);if(d)gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.RENDERBUFFER,d);return x};
-  P.pv=tex(gl.R11F_G11F_B10F);P.sm=tex(gl.R11F_G11F_B10F);P.ac=[tex(gl.RGBA32F),tex(gl.RGBA32F)];P.fms=fbo({r:rb(4,gl.R11F_G11F_B10F)},rb(4,gl.DEPTH24_STENCIL8));P.fpv=fbo({t:P.pv});P.fsm=fbo({t:P.sm},rb(0,gl.DEPTH24_STENCIL8));P.fac=P.ac.map(t=>fbo({t}));gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tx)};
+  P.pv=tex(gl.R11F_G11F_B10F);P.th=tex(gl.RGBA16F);P.fth=fbo({t:P.th});P.dt=tex(gl.DEPTH24_STENCIL8);{const x=P.fdt=gl.createFramebuffer();P.o.push(['deleteFramebuffer',x]);gl.bindFramebuffer(gl.FRAMEBUFFER,x);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.TEXTURE_2D,P.dt,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}P.sm=tex(gl.R11F_G11F_B10F);P.ac=[tex(gl.RGBA32F),tex(gl.RGBA32F)];P.fms=fbo({r:rb(4,gl.R11F_G11F_B10F)},rb(4,gl.DEPTH24_STENCIL8));P.fpv=fbo({t:P.pv});P.fsm=fbo({t:P.sm},rb(0,gl.DEPTH24_STENCIL8));P.fac=P.ac.map(t=>fbo({t}));gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tx)};
  let key='',skey='',n=0,cs,Rs,z0,F,need=0,rr=0,bud=NL,k0=1;const LMS=new Float32Array(16*NL);const vdc=(i,b)=>{let r=0,f=1/b;while(i){r+=f*(i%b);i=Math.floor(i/b);f/=b}return r},bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
  const bounds=()=>{const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const g of G)if(g.vis)for(let q=0;q<8;q++){const w=toW(g.m,[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],q&4?g.hi[2]:g.lo[2]]);for(let i=0;i<3;i++){a[i]=Math.min(a[i],w[i]);b[i]=Math.max(b[i],w[i])}}if(a[0]>b[0])a.fill(-50),b.fill(50);cs=[0,1,2].map(i=>(a[i]+b[i])/2);Rs=Math.hypot(...sub(b,a))/2+1;F=BD&&E3[2]<0?-1:1;z0=F>0?a[2]-.03:b[2]+.03};
  const lm=L=>{const u=nz(crs(Math.abs(L[2])>.99?[1,0,0]:[0,0,1],L)),v=crs(L,u),k=1/Rs;return new Float32Array([u[0]*k,v[0]*k,-L[0]*k,0,u[1]*k,v[1]*k,-L[1]*k,0,u[2]*k,v[2]*k,-L[2]*k,0,-dt(u,cs)*k,-dt(v,cs)*k,dt(L,cs)*k,1])};
@@ -441,13 +457,19 @@ precision highp float;uniform sampler2D A,B;uniform float w;out vec4 o;void main
   gl.bindVertexArray(va);const A=on.filter(g=>g.al==1);A.forEach(body);cap(A);
   const fd=clamp((E3[2]*F-.02)/.13,0,1);if(fd>0){const f=P.f;gl.useProgram(f.p);gl.uniformMatrix4fv(f.V,false,V);gl.uniformMatrix4fv(f.LM,false,LMS);gl.uniform1f(f.k0,k0);gl.uniform1f(f.F,F);gl.uniform1f(f.stx,2*Rs/SM);gl.uniform3fv(f.c,[cs[0],cs[1],z0]);gl.uniform1f(f.s,Rs*3);gl.uniform1f(f.fd,fd);gl.uniform1i(f.sh,1);gl.uniform1f(f.seed,seed);gl.bindVertexArray(none);gl.enable(gl.BLEND);gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.depthMask(false);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.useProgram(c.p);gl.bindVertexArray(va)}
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const W_=A.filter(g=>g.w);if(W_.length){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.depthMask(false);for(const g of W_)one(g,.12,g.i[0]+g.i[1]-g.w,g.w);gl.depthMask(true);gl.disable(gl.CULL_FACE)}
-  const T=on.filter(g=>g.al<1&&g.al>0).map(g=>[g,near_(g)]).sort((a,b)=>a[1]-b[1]);gl.depthFunc(gl.LEQUAL);for(const[g]of T){gl.colorMask(false,false,false,false);body(g);gl.colorMask(true,true,true,true);body(g);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);cap([g])}gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);V=V0};
+  const T=on.filter(g=>g.al<1&&g.al>0).map(g=>[g,near_(g)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);if(T.length){const w=cv.width,h=cv.height,Kd=LDS(F)[0],inn=$('inr').checked,use=q=>{gl.useProgram(q.p);gl.uniformMatrix4fv(q.V,false,V);gl.uniform3fv(q.lo,M.lo);gl.uniform3fv(q.sz,sz);gl.uniform4fv(q.clip,clip);gl.uniform1i(q.pal,0);gl.uniform3fv(q.eye,E3);gl.bindVertexArray(va)},put=(q,g)=>{gl.uniformMatrix4fv(q.M,false,g.m);gl.uniform3fv(q.off,g.off);gl.uniform1f(q.hi,lit(G.indexOf(g))?1:0)},tri=g=>gl.drawElements(gl.TRIANGLES,g.i[1],gl.UNSIGNED_INT,g.i[0]*4);
+   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.fdt);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,P.fth);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);use(P.gt);bind(3,P.dt);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(P.gt.dep,3);gl.uniform1f(P.gt.dr,2/Math.hypot(V[2],V[6],V[10]));for(const g of T){put(P.gt,g);gl.uniform1f(P.gt.sg,-Math.log(1-Math.min(.97,g.al))*.13);tri(g)}
+   bind(3,null);gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.gc.p);gl.uniform1i(P.gc.A,3);bind(3,P.th);gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLES,0,3);bind(3,null);gl.activeTexture(gl.TEXTURE0);gl.enable(gl.DEPTH_TEST);gl.depthMask(false);
+   const q=P.gs;use(q);gl.uniform3fv(q.cs,cs);gl.uniform3fv(q.X,R);gl.uniform3fv(q.Y,Y);gl.uniform3fv(q.L,Kd);gl.uniform1f(q.Rs,Rs);gl.uniform1f(q.F,F);if(!inn){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)}for(const g of T){put(q,g);gl.uniform1f(q.al,g.al);tri(g)}gl.disable(gl.CULL_FACE);
+   if(inn){gl.useProgram(pr);gl.bindVertexArray(ea);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.bias,.0002);gl.uniform4f(U.flat_,.12,.14,.17,1);gl.uniform1f(U.al,.17);for(const g of T)if(g.e[1]){gl.uniformMatrix4fv(U.M,false,g.m);gl.uniform3fv(U.off,g.off);gl.drawElements(gl.LINES,g.e[1],gl.UNSIGNED_INT,g.e[0]*4)}gl.uniform1f(U.bias,0)}
+   gl.depthMask(true);for(const g of T){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);cap([g])}}gl.disable(gl.BLEND);V=V0};
  const quad=(p,fb_,A,B,w)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,fb_);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(p.p);gl.uniform1i(p.A,0);gl.uniform1i(p.B,1);gl.uniform1f(p.w,w);bind(1,B);bind(0,A);gl.bindVertexArray(none);gl.drawArrays(gl.TRIANGLES,0,3);bind(0,tx);gl.enable(gl.DEPTH_TEST)};
  const show=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clear(gl.DEPTH_BUFFER_BIT);const w=clamp(n/16,0,1);quad(P.t,null,P.pv,P.ac[n&1],w*w*(3-2*w));pset();
   if(nets.length||ly>=0||ms.p.length||ms.v){gl.colorMask(false,false,false,false);gl.bindVertexArray(va);for(const g of G)if(g.vis&&g.al==1){gl.uniformMatrix4fv(U.M,false,g.m);gl.uniform3fv(U.off,g.off);gl.drawElements(gl.TRIANGLES,g.i[1],gl.UNSIGNED_INT,g.i[0]*4)}gl.colorMask(true,true,true,true)}};
  const view=()=>{n=0;scene(P.fms,[0,0],0);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,P.fms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,P.fpv);gl.blitFramebuffer(0,0,cv.width,cv.height,0,0,cv.width,cv.height,gl.COLOR_BUFFER_BIT,gl.NEAREST)};
  const o={on:false,get n(){return need?0:n},max:()=>W<=500?24:48,off(){key='';if(P){for(const[d,x]of P.o)gl[d](x);P.o=[];P.w=0}},
-  begin(){const first=!P;if(first)init();const z=P.w!=cv.width||P.h!=cv.height;size();const s=[cut.ax,cut.p,cut.f,BD&&E3[2]<0,...G.map(g=>g.vis?[g.al,...g.m].join():0)].join(),k=[...V,swl,s,...G.map((g,i)=>+lit(i))].join();
+  begin(){const first=!P;if(first)init();const z=P.w!=cv.width||P.h!=cv.height;size();const s=[cut.ax,cut.p,cut.f,BD&&E3[2]<0,...G.map(g=>g.vis?[g.al,...g.m].join():0)].join(),k=[...V,swl,s,$('inr').checked,...G.map((g,i)=>+lit(i))].join();
    if(s!=skey){skey=s;bounds();need=NL;bud=DT>.06?Math.max(6,Math.floor(bud*.7)):DT<.035?Math.min(NL,bud+3):bud;shadows(first?NL:bud);key=''}if(k!=key||z){key=k;view()}show()},
   more(c){if(need){shadows(bud);view()}else for(;c--&&n<o.max();){const i=n;scene(P.fsm,[vdc(i+1,2)-.5,vdc(i+1,3)-.5],i+1);quad(P.a,P.fac[(n+1)&1],P.ac[n&1],P.sm,1/(n+1));n++}show()}};return o})();
 function frame(t){const dt=DT=Math.min(.25,(t-t0)/1e3);t0=t;let mv=false;for(const k in st){const d=st[k]-cur[k];if(TG&&(k=='l'?d>0&&cur.h>.5:(k=='h'||k=='r')&&st.h>0&&cur.l>.5)){mv=true;continue}/* 표적이 선 다음 뚜껑을 열고, 뚜껑을 닫은 다음 눕힌다 */if(Math.abs(d)>1e-4){cur[k]+=d*Math.min(1,dt*(swon&&'hr'.includes(k)?2.5:8));if(Math.abs(d)<('hrl'.includes(k)?.05:.001))cur[k]=st[k];mv=true}}if(TG){tie(cur);if(back&&Math.abs(cur.r-st.r)<1&&(back+=dt)>1.35){back=0;st.r=0;tie(st);cap();mv=true}}if(step>=0&&tw<1){tw=Math.min(1,tw+Math.min(dt,.05)/1.5);mv=true}
