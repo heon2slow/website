@@ -204,9 +204,9 @@ const tg=$('tags'),sv=$('s');
 const edge=g=>{let b=null;for(let q=0;q<4;q++){const p=s2(toW(g.m,[q&1?g.hi[0]:g.lo[0],q&2?g.hi[1]:g.lo[1],g.hi[2]]));if(!b||p[0]>b[0])b=p}return b}; // 층의 화면 오른쪽 끝
 // 리미트 스위치: 버튼이 눌린 깊이(mm)로 ON/OFF를 정하고 버튼 색과 표시를 바꾼다. swon 단면 확대, swf 스위치를 화면 가운데에 붙잡기
 let swon=false,swf=false,swl=null;const press=()=>M.lever.btn*Math.tan(tab(cur.h,LK.h,M.lever.a)*Math.PI/180),SWB=M.lever&&G.find(g=>g.b=='P'),SWC=M.lever&&G.find(g=>g.b=='B'&&g.pa=='리미트 스위치');
-function swst(){if(!M.lever)return;const d=press(),on=d>=M.lever.on;$('vW').textContent=(on?'ON':'OFF')+(d>.05?' · 버튼 '+d.toFixed(1)+' mm 눌림':'');$('vW').classList.toggle('on',on);if(on!==swl){swl=on;const i=SWB.s[0][2];SWB.c0=SWB.c0||M.pal[i];M.pal[i]=on?[.04,.42,.1]:SWB.c0;gl.texSubImage2D(gl.TEXTURE_2D,0,i,0,1,1,gl.RGB,gl.FLOAT,new Float32Array(M.pal[i]))}
+function swst(){if(!M.lever)return;const d=press(),on=swon&&d>=M.lever.on;$('vW').textContent=!swon?'':(on?'ON':'OFF')+(d>.05?' · 버튼 '+d.toFixed(1)+' mm 눌림':'');$('vW').classList.toggle('on',on);if(on!==swl){swl=on;const i=SWB.s[0][2];SWB.c0=SWB.c0||M.pal[i];M.pal[i]=on?[.04,.42,.1]:SWB.c0;gl.texSubImage2D(gl.TEXTURE_2D,0,i,0,1,1,gl.RGB,gl.FLOAT,new Float32Array(M.pal[i]))}
  if(swf&&!drag){zoom=2.6;const p=scr(SWC);pan=[pan[0]+W/2-p[0],pan[1]+H/2-p[1]];cam()}}
-function labels(){let L=[];if(M.lever&&cur.s<.05&&SWB.vis&&(swon||swl))L.push(['스위치 '+(swl?'ON':'OFF'),scr(SWB),false,0,0,swl]);const open=BD&&cur.B>.3;if(open)LY.forEach((l,j)=>{const a=l.ids.filter(i=>G[i].vis).map(i=>edge(G[i])).sort((a,b)=>b[0]-a[0])[0];if(a)L.push([l.nm,a,j==ly,1,j])});if($('lb').checked){if(step>=0){for(const k of[...S[step][2],...(S[step][7].mv||[]).slice(0,1)]){const g=G[ix[k]];if(g.vis&&!gone(g)&&k!='화면케이블_몸체구간')L.push([g.name,scr(g),lit(ix[k])])}}
+function labels(){let L=[];if(M.lever&&cur.s<.05&&SWB.vis&&swon)L.push(['스위치 '+(swl?'ON':'OFF'),scr(SWB),false,0,0,swl]);const open=BD&&cur.B>.3;if(open)LY.forEach((l,j)=>{const a=l.ids.filter(i=>G[i].vis).map(i=>edge(G[i])).sort((a,b)=>b[0]-a[0])[0];if(a)L.push([l.nm,a,j==ly,1,j])});if($('lb').checked){if(step>=0){for(const k of[...S[step][2],...(S[step][7].mv||[]).slice(0,1)]){const g=G[ix[k]];if(g.vis&&!gone(g)&&k!='화면케이블_몸체구간')L.push([g.name,scr(g),lit(ix[k])])}}
  else if(BD)for(const g of G){if(!g.ly&&g.vis&&!gone(g))L.push([g.name,scr(g),lit(G.indexOf(g))])}
  else if(cur.s>.25){for(const b of'LTBDSP'){const ga=G.filter(g=>g.b==b&&g.vis);const open=(cur[b]??cur.B)>.25;const inn=ga.filter(g=>!g.outer&&!g.one);if(!open&&inn.length){const mg=inn.find(g=>g.main)||inn[0];L.push([BN[b],scr(mg),sel>=0&&lit(G.indexOf(mg))])}for(const g of ga)if(!TFB.includes(g.k)&&!gone(g)&&(!TG||g.first))if(g.outer||open){if(g.nm&&!g.outer&&!/부시/.test(g.name)&&!g.first)continue;L.push([g.nm&&g.outer==0&&!/부시/.test(g.name)?nm(g.pa):g.name,scr(g),lit(G.indexOf(g))])}}}}
  const few=Math.floor((H-100)/17)*2;if(BD&&L.length>few)L=L.filter(l=>l[2]||l[3]||!/^(R|C|D|Q|F|SW|H)\d/.test(l[0]));if(step<0&&!BD&&L.length>few)L=L.filter(l=>l[2]||!/나사|너트|전선|장식|자석|고무발/.test(l[0])||/힌지/.test(l[0])); // 좁은 화면에서는 작은 부품 이름표를 뺀다
@@ -397,13 +397,8 @@ vec3 env(vec3 d,float r){float s=mix(.04,.9,r);float b=d.z>0.?mix(.24,.62,d.z):m
 float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 vec4 nd(vec3 x){vec3 i=floor(x),w=fract(x),u=w*w*w*(w*(w*6.-15.)+10.),du=30.*w*w*(w*(w-2.)+1.);float a=h3(i),b=h3(i+vec3(1,0,0)),c=h3(i+vec3(0,1,0)),d=h3(i+vec3(1,1,0)),e=h3(i+vec3(0,0,1)),f=h3(i+vec3(1,0,1)),g=h3(i+vec3(0,1,1)),h=h3(i+vec3(1,1,1)),
  k1=b-a,k2=c-a,k3=e-a,k4=a-b-c+d,k5=a-c-e+g,k6=a-b-e+f,k7=-a+b+c-d+e-f-g+h;return vec4(-1.+2.*(a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z),2.*du*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k5*u.z+k4*u.x+k7*u.z*u.x,k3+k6*u.x+k5*u.y+k7*u.x*u.y));}
-// 면 위의 2차원 자리(mm)와 그 두 축
-void uvw(vec3 Q,vec3 a,out vec2 u,out vec3 ex,out vec3 ey){if(a.x>.7){u=Q.yz;ex=vec3(0,1,0);ey=vec3(0,0,1);}else{ex=vec3(1,0,0);if(a.z>a.y){u=Q.xy;ey=vec3(0,1,0);}else{u=Q.xz;ey=vec3(0,0,1);}}}
-// 생활기스: 칸마다 드문드문 놓인 가는 선. xy 기울기, z 세기. c 칸 크기(mm), k 기스가 있을 확률
-vec3 scr(vec2 u,float px,float c,float k,float sd){vec3 o=vec3(0.);vec2 b=floor(u/c);for(int i=0;i<9;i++){vec2 q=b+vec2(i%3-1,i/3-1);float a=h2(q+sd);if(a>k)continue;float e=h2(q+sd+17.3),f=h2(q.yx+sd+41.7),g=h2(q+sd+71.9),t=6.2832*fract(e*7.13+f*3.7);
- vec2 d=vec2(cos(t),sin(t)),n=vec2(-d.y,d.x),p=u-(q+vec2(e,f))*c;float l=c*(.12+.5*g*g),x=dot(p,d),y=dot(p,n)+(e-.5)*.5*x*x/c,w=max(.035,.55*px),s=(1.-smoothstep(.45,1.,abs(x)/l))*(1.-smoothstep(w*.4,w*1.4,abs(y)))*min(1.,.07/w)*(.35+.65*f);if(s>0.)o+=vec3(n*(g>.5?1.:-1.),1.)*s;}return o;}
-// 얼룩: 손자국처럼 번진 자리(0~1)와 닦은 자국
-float stain(vec3 Q,vec2 u,float px){vec3 w=nd(Q*.03+4.7).yzw*.35;float a=nd(Q*.045+w).x*.6+nd(Q*.13+w*1.7+9.).x*.28+nd(Q*.45+3.).x*.12*(1.-smoothstep(.4,1.2,px));vec2 v=mat2(.86,.51,-.51,.86)*u;float b=nd(vec3(v.x*.018,v.y*.16,2.3)).x;return smoothstep(.02,.6,a)*.75+smoothstep(.1,.8,b)*.25;}
+// 얼룩: 5~10 cm에 걸쳐 넓게 번진 자리(0~1). 경계가 없게 완만하게 바꾼다
+float stain(vec3 Q){float a=nd(Q*.011+4.7).x*.7+nd(Q*.024+nd(Q*.009).yzw*.5+9.).x*.3;return smoothstep(-.35,.55,a);}
 `;
  const m=loc(pg(`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in float c;layout(location=2)in vec3 n;uniform mat4 V,M;uniform vec3 lo,sz,off;uniform vec4 clip;uniform float bv;uniform highp sampler2D pal,mat;out vec3 N,K,P,Q,Nm;out vec4 T;out float D;
@@ -413,18 +408,17 @@ ${ENV}${SURF}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return 
 float px;vec3 gr;float ls;
 // s: 축마다의 잘기(1/mm), m: 기울기 세기
 void ad(vec3 s,float m){float q=max(s.x,max(s.y,s.z)),k=1.-smoothstep(.25,.8,px*q);ls+=m*m*(1.-k);if(k>0.)gr+=nd(Q*s+7.3).yzw*s/q*m*k;}
-void main(){vec3 n=normalize(N);if(dot(n,eye)<0.)n=-n;vec4 t=mt.x<0.?T:mt;px=max(length(dFdx(Q)),length(dFdy(Q)));gr=vec3(0.);ls=0.;vec3 an=abs(Nm)/max(length(Nm),1e-6);float wv=0.,sk=0.;
- if(bv<=0.){vec2 uu;vec3 ex,ey;uvw(Q,an,uu,ex,ey);bool sm=kd<.5||kd>2.5;wv=stain(Q,uu,px);
+void main(){vec3 n=normalize(N);if(dot(n,eye)<0.)n=-n;vec4 t=mt.x<0.?T:mt;px=max(length(dFdx(Q)),length(dFdy(Q)));gr=vec3(0.);ls=0.;vec3 an=abs(Nm)/max(length(Nm),1e-6);float wv=0.;
+ if(bv<=0.){wv=stain(Q);
   ad(vec3(.011),.010);ad(vec3(.03),.004); // 완전한 평면이 아닌 아주 완만한 굴곡(파장 3~9 cm)
   if(kd>1.5&&kd<2.5){ad(vec3(1.6),.04);ad(vec3(4.5),.11);}
   else if(kd>.5&&kd<1.5){if(an.z<.8){ad(vec3(.02,.02,2.4),.06);ad(vec3(.03,.03,5.),.18);}else ad(vec3(1.7),.03);ad(vec3(5.),.05);}
   else if(t.x>.5){if(t.z>0.){bool q=an.x>.7;ad(q?vec3(.3,.02,7.):an.z>an.y?vec3(.02,7.,.3):vec3(.02,.3,7.),.022);}else ad(vec3(5.),.02);}
   else ad(vec3(7.),.03);
-  vec3 s=scr(uu,px,24.,.42,3.)+scr(uu+5.7,px,9.,.30,57.)*.6;sk=min(s.z,1.)*(sm?1.:.7);gr+=(s.x*ex+s.y*ey)*.16*(sm?1.:.5);
   vec3 g3=mat3(M)*gr;n=normalize(n-(g3-dot(g3,n)*n));if(dot(n,eye)<.02)n=normalize(n+eye*(.02-dot(n,eye)));}
 vec3 a=abs(Nm);vec2 u=a.x>.7*length(Nm)?Q.yz:vec2(Q.x,a.z>a.y?Q.y:Q.z);
  float g=0.;if(t.z>0.)for(int i=0;i<2;i++){float f=i==0?2.2:8.;g+=(vn(vec2(u.x*.03*f,u.y*f+500.))-.5)*(1.-smoothstep(.35,1.1,fwidth(u.y*f)));}g*=t.z;
- if(D>0.)discard;float mx=t.x,r=clamp(sqrt(t.y*t.y+ls*1.5)+.05*g+wv*(mx>.5?.075:.11)+sk*.10,.08,1.);vec3 k=mix(K,vec3(.02,.2,.85),hi*.55);vec3 dc=mix(k,vec3(dot(k,vec3(.33))>.35?.36:.22),(dot(k,vec3(.33))>.35?.42:.20)*sk)*(1.-mx)*(1.-.075*wv),f0=mix(vec3(.04+(mt.x<0.?0.:t.w)),min(k*1.32,vec3(.96)),mx)*(1.+.05*g)*(1.-.05*wv+.10*sk);
+ if(D>0.)discard;float mx=t.x,r=clamp(sqrt(t.y*t.y+ls*1.5)+.05*g+wv*(mx>.5?.06:.08),.08,1.);vec3 k=mix(K,vec3(.02,.2,.85),hi*.55);vec3 dc=k*(1.-mx)*(1.-.045*wv),f0=mix(vec3(.04+(mt.x<0.?0.:t.w)),min(k*1.32,vec3(.96)),mx)*(1.+.05*g)*(1.-.05*wv);
  float nv=max(dot(n,eye),.001),up=n.z*F,lk,ld,ao;lum(P,n,3.,lk,ld,ao);vec3 E=vec3(.82,.80,.77)*lk+vec3(.50,.52,.54)*ld+.15*(.5-.5*up);float oc=mix(.35,1.,ao);vec3 e=reflect(-eye,n)+.5*(P-cs)/Rs;e=normalize(vec3(dot(e,X),dot(e,Y),e.z*F));
  vec4 q=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;vec2 ab=vec2(-1.04,1.04)*a4+q.zw;
  vec3 sp=env(e,r)*(f0*ab.x+ab.y)*oc;float fa=al<1.?min(1.,al+.5*pow(1.-nv,3.)):1.;o=vec4(dc*E*fa+sp*(al<1.?min(1.,.35+al):1.)+hi*vec3(.0,.03,.12)*fa,fa);if(bv>0.)o=vec4((dc*E+sp*1.35+.02)*bv,bv);}`),'V','M','lo','sz','off','clip','pal','mat','eye','cs','X','Y','mt','Rs','F','hi','al','sh','LM','seed','stx','kd','bv');bevel();
@@ -449,9 +443,9 @@ layout(location=0)in vec3 p;uniform mat4 V,M;uniform vec3 lo,sz,off;uniform vec4
 precision highp float;in float D;uniform highp sampler2D fr;uniform sampler2D A;uniform float dr,al;out vec4 o;void main(){if(D>0.)discard;ivec2 i=ivec2(gl_FragCoord.xy);float g=max(0.,gl_FragCoord.z-texelFetch(fr,i,0).r)*dr,k=al*mix(.25,1.,exp(-g*.6))*exp(-.7*max(0.,texelFetch(A,i,0).a));o=vec4(vec3(1.-k)*vec3(1.,1.,1.+.1*k),1.);}`),'V','M','lo','sz','off','clip','fr','A','dr','al');
  const gs=loc(pg(GV,`#version 300 es
 precision highp float;in vec3 N,K,P,Q,Nm;in float D;uniform mat4 M;uniform vec3 eye,cs,X,Y,L;uniform float Rs,F,hi,al;out vec4 o;${ENV}${SURF}
-void main(){float px=max(length(dFdx(Q)),length(dFdy(Q)));if(D>0.)discard;vec3 n=normalize(N);float b=1.,wv=0.,sk=0.;if(dot(n,eye)<0.){n=-n;b=.55;}else{vec2 u;vec3 ex,ey;uvw(Q,abs(Nm)/max(length(Nm),1e-6),u,ex,ey);wv=stain(Q,u,px);vec3 s=scr(u,px,24.,.42,3.)+scr(u+5.7,px,9.,.30,57.)*.6;sk=min(s.z,1.);vec3 g=mat3(M)*((s.x*ex+s.y*ey)*.16+nd(Q*.011+7.3).yzw*.010);n=normalize(n-(g-dot(g,n)*n));}float nv=max(dot(n,eye),0.),up=n.z*F,f=.04+.96*pow(1.-nv,5.);
+void main(){if(D>0.)discard;vec3 n=normalize(N);float b=1.,wv=0.;if(dot(n,eye)<0.){n=-n;b=.55;}else{wv=stain(Q);vec3 g=mat3(M)*(nd(Q*.011+7.3).yzw*.010);n=normalize(n-(g-dot(g,n)*n));}float nv=max(dot(n,eye),0.),up=n.z*F,f=.04+.96*pow(1.-nv,5.);
  vec3 e=reflect(-eye,n)+.5*(P-cs)/Rs;e=normalize(vec3(dot(e,X),dot(e,Y),e.z*F));vec3 E=vec3(.82,.80,.77)*max(dot(n,L),0.)+vec3(.50,.52,.54)*(.5+.5*up)+.06;
- float a=al*.32,q=(f*.75+.09*pow(1.-nv,2.))*b;a+=.10*wv*b+.30*sk;o=vec4(mix(K,vec3(.03,.25,.9),hi*.6)*E*a+env(e,.12+.25*wv)*f*b,min(1.,a+q));}`),'V','M','lo','sz','off','clip','pal','eye','cs','X','Y','L','Rs','F','hi','al');
+ float a=al*.32,q=(f*.75+.09*pow(1.-nv,2.))*b;a+=.07*wv*b;o=vec4(mix(K,vec3(.03,.25,.9),hi*.6)*E*a+env(e,.12+.25*wv)*f*b,min(1.,a+q));}`),'V','M','lo','sz','off','clip','pal','eye','cs','X','Y','L','Rs','F','hi','al');
  const s=loc(pg(`#version 300 es
 layout(location=0)in vec3 p;uniform mat4 LM,M;uniform vec3 lo,sz,off;uniform vec4 clip;out float D;void main(){vec4 w=M*vec4(lo+p*sz,1.);D=dot(clip.xyz,w.xyz-off)-clip.w;gl_Position=LM*w;}`,`#version 300 es
 precision highp float;in float D;void main(){if(D>0.)discard;}`),'LM','M','lo','sz','off','clip');
