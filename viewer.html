@@ -399,7 +399,7 @@ vec4 nd(vec3 x){vec3 i=floor(x),w=fract(x),u=w*w*w*(w*(w*6.-15.)+10.),du=30.*w*w
  k1=b-a,k2=c-a,k3=e-a,k4=a-b-c+d,k5=a-c-e+g,k6=a-b-e+f,k7=-a+b+c-d+e-f-g+h;return vec4(-1.+2.*(a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z),2.*du*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k5*u.z+k4*u.x+k7*u.z*u.x,k3+k6*u.x+k5*u.y+k7*u.x*u.y));}
 // 사용감. x 넓은 얼룩(3~10 cm, 마른 물자국처럼 가장자리가 조금 진함), y 먼지와 때가 뭉치는 정도(모두 0~1)
 vec2 use(vec3 Q){vec3 w=nd(Q*.03+2.1).yzw*.13;float a=nd(Q*.019+w+21.3).x*.6+nd(Q*.047+w*1.5+9.).x*.4,b=nd(Q*.13+w*2.+3.).x,c=nd(Q*.5+5.).x;
- float s=smoothstep(-.38,.42,a+b*.16),e=smoothstep(.02,.2,a+b*.10)*(1.-smoothstep(.2,.45,a+b*.10));return vec2(min(1.,s*.85+e*.15),clamp(.55+.55*a+.35*b+.15*c,0.,1.));}
+ float s=smoothstep(-.48,.52,a+b*.11),e=smoothstep(.02,.2,a+b*.10)*(1.-smoothstep(.2,.45,a+b*.10));return vec2(min(1.,s*.70+e*.07),clamp(.55+.55*a+.35*b+.15*c,0.,1.));}
 `;
  const m=loc(pg(`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in float c;layout(location=2)in vec3 n;uniform mat4 V,M;uniform vec3 lo,sz,off;uniform vec4 clip;uniform float bv;uniform highp sampler2D pal,mat;out vec3 N,K,P,Q,Nm;out vec4 T;out float D;
