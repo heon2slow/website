@@ -458,6 +458,7 @@ vec3 a=abs(Nm);vec2 u=a.x>.7*length(Nm)?Q.yz:vec2(Q.x,a.z>a.y?Q.y:Q.z);
  vec4 q=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;vec2 ab=vec2(-1.04,1.04)*a4+q.zw;
  vec3 sp=env(e,r)*(f0*ab.x+ab.y)*oc;float fa=al<1.?min(1.,al+.5*pow(1.-nv,3.)):1.;{ // 구석의 때(빛이 막힌 자리)와 윗면의 먼지
   float gm=us*smoothstep(.30,.95,1.-ao)*(.35+.65*ud.y)*.55,dz=us*smoothstep(.55,1.,Nm.z/max(length(Nm),1e-6))*smoothstep(.25,.95,ud.y)*mix(.4,1.,ao)*(dot(k,vec3(.33))>.6?.10:.20);
+  dz*=min(1.,mix(3.5,1.2,mx)*dot(sp+dc*E,vec3(1.))/max(dot(vec3(.44,.43,.41),E),1e-4)); // 먼지는 바탕보다 조금만 밝다(어두운 조명에서 얼룩이 뜨지 않게)
   dc=mix(dc,dc*.45+vec3(.012,.011,.010),gm);sp*=1.-.6*gm;dc=mix(dc,vec3(.44,.43,.41),dz);sp*=1.-.75*dz;}
  o=vec4(dc*E*fa+sp*(al<1.?min(1.,.35+al):1.)+hi*vec3(.0,.03,.12)*fa,fa);if(bv>0.){float q=us*smoothstep(-.1,.45,nd(Q*.11+1.7).x+.5*nd(Q*.55).x),v=min(1.,bv*(1.+.6*q));o=vec4((dc*E*(1.+.5*q)+sp*mix(1.2,1.7,q)+.02+.10*q)*v,v);}}`),'V','M','lo','sz','off','clip','pal','mat','eye','cs','X','Y','mt','Rs','F','hi','al','sh','LM','seed','stx','kd','bv','eg','eh','ez','pd','pc','ph','ck','cd','cb');bevel();
  // 투명 레진: gt 는 보는 방향으로 지나는 살 두께(뒷면 깊이 - 앞면 깊이)를 더하고, gc 는 두꺼울수록 뿌옇게 섞고, gs 는 안팎 모든 면의 비침과 반사를 얹는다
